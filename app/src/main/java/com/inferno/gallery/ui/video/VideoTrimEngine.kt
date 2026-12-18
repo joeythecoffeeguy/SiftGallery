@@ -395,7 +395,7 @@ object VideoFrameExportHelper {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.Media.MIME_TYPE, format.mimeType)
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Photon Gallery")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Sift Gallery")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                     put(MediaStore.Images.Media.DATE_ADDED, nowMs / 1000L)
                     put(MediaStore.Images.Media.DATE_TAKEN, nowMs)
@@ -871,7 +871,7 @@ object VideoTrimEngine {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Photon Gallery")
+                put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Sift Gallery")
                 put(MediaStore.Video.Media.DURATION, trimmedDurationMs)
                 put(MediaStore.Video.Media.DATE_ADDED, nowMs / 1000L)
                 put(MediaStore.Video.Media.DATE_TAKEN, nowMs)

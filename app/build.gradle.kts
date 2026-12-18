@@ -16,11 +16,11 @@ android {
     val enabledAbis = if (abiOnly != null) listOf(abiOnly) else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
     defaultConfig {
-        applicationId = "com.inferno.gallery"
+        applicationId = "io.github.joeythecoffeeguy.siftgallery"
         minSdk = 31
         targetSdk = 37
-        versionCode = 22
-        versionName = "4.4.4"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
@@ -108,7 +108,7 @@ androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
             val abi = output.filters.find { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
-            output.outputFileName.set("PhotonGallery-$abi.apk")
+            output.outputFileName.set("SiftGallery-$abi.apk")
         }
     }
 }

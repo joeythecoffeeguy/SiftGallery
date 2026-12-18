@@ -1,6 +1,6 @@
 <resources>
     <!-- Application Brand -->
-    <string name="app_name">Photon Gallery</string>
+    <string name="app_name">Sift Gallery</string>
     <string name="app_description">Una galleria Android open source e attenta alla privacy, pensata per offrire prestazioni elevate e una grafica straordinaria.</string>
 
     <!-- Navigation &amp; Tabs -->
@@ -121,7 +121,7 @@
     <string name="onboarding_welcome_tagline">Una galleria open source per sfogliare, organizzare e cercare nella tua libreria multimediale.</string>
     <string name="onboarding_action_get_started">Inizia</string>
     <string name="onboarding_permissions_header">Accesso ai tuoi contenuti</string>
-    <string name="onboarding_permissions_subtitle">Photon Gallery richiede l\'accesso all\'archiviazione per mostrare e organizzare le tue foto e i tuoi video. I tuoi contenuti restano esclusivamente sul tuo dispositivo.</string>
+    <string name="onboarding_permissions_subtitle">Sift Gallery richiede l\'accesso all\'archiviazione per mostrare e organizzare le tue foto e i tuoi video. I tuoi contenuti restano esclusivamente sul tuo dispositivo.</string>
     <string name="onboarding_required_permissions">Autorizzazioni necessarie</string>
     <string name="onboarding_perm_photos_videos_title">Accesso a foto e video</string>
     <string name="onboarding_perm_photos_videos_desc">Necessario per visualizzare, organizzare e gestire la tua libreria di foto e video</string>
@@ -191,7 +191,7 @@
     <string name="setting_show_album_size">Mostra dimensione degli album</string>
     <string name="setting_show_album_size_sub">Mostra lo spazio occupato sul disco nelle schede degli album</string>
     <string name="setting_app_language">Lingua dell\'app</string>
-    <string name="setting_app_language_sub">Cambia la lingua di visualizzazione di Photon Gallery</string>
+    <string name="setting_app_language_sub">Cambia la lingua di visualizzazione di Sift Gallery</string>
     <string name="setting_show_hidden">Mostra album nascosti</string>
     <string name="setting_show_hidden_sub">Mostra le cartelle multimediali nascoste e quelle il cui nome inizia con un punto</string>
     <string name="setting_show_empty">Mostra album vuoti</string>
@@ -375,15 +375,15 @@
     <string name="about_project_opensource">Progetto e open source</string>
     <string name="about_licenses">Licenze open source</string>
     <string name="about_licenses_sub">Attribuzioni per librerie e strumenti di terze parti</string>
-    <string name="about_brand_footer">Photon Gallery • Gratuita e open source</string>
+    <string name="about_brand_footer">Sift Gallery • Gratuita e open source</string>
     <string name="update_status_checking">Controllo aggiornamenti…</string>
     <string name="update_status_available">v%1$s disponibile! Tocca per aggiornare</string>
     <string name="update_status_uptodate">Installata: v%1$s (aggiornata)</string>
     <string name="update_status_downloaded">v%1$s scaricata. Pronta per l\'installazione</string>
     <string name="update_status_build">Installata: v%1$s (build %2$d)</string>
     <string name="notification_channel_updates">Aggiornamenti dell\'app</string>
-    <string name="notification_channel_updates_desc">Avvisa quando è disponibile una nuova versione di Photon Gallery</string>
-    <string name="notification_update_title">Photon Gallery %1$s disponibile</string>
+    <string name="notification_channel_updates_desc">Avvisa quando è disponibile una nuova versione di Sift Gallery</string>
+    <string name="notification_update_title">Sift Gallery %1$s disponibile</string>
     <string name="notification_update_body_named">%1$s • Tocca per scaricare e installare</string>
     <string name="notification_update_body_version">La versione %1$s è pronta per essere scaricata e installata</string>
     <string name="notification_update_available">Aggiornamento disponibile</string>
@@ -408,7 +408,7 @@
     <string name="setting_max_brightness_title">Luminosità massima a schermo intero</string>
     <string name="setting_max_brightness_sub">Porta temporaneamente la luminosità dello schermo al massimo durante la visualizzazione dei contenuti a schermo intero</string>
     <string name="setting_use_system_font_title">Usa il carattere di sistema</string>
-    <string name="setting_use_system_font_sub">Usa il carattere predefinito del dispositivo invece della tipografia espressiva personalizzata di Photon</string>
+    <string name="setting_use_system_font_sub">Usa il carattere predefinito del dispositivo invece della tipografia espressiva personalizzata di Sift</string>
     <string name="setting_timeline_grid_title">Layout e griglia della timeline</string>
     <string name="setting_grid_style_title">Stile della griglia della galleria principale</string>
     <string name="setting_grid_style_sub">Scegli come foto e video sono disposti nella timeline principale</string>
@@ -639,7 +639,7 @@
     <string name="search_show_all_semantic">Mostra tutte le corrispondenze semantiche (%1$d)</string>
     <string name="toast_collage_saved">Collage salvato nella galleria!</string>
     <string name="toast_stitch_saved">Salvato nella galleria!</string>
-    <string name="toast_motion_saved">Video in movimento salvato in Movies/Photon_Motion</string>
+    <string name="toast_motion_saved">Video in movimento salvato in Movies/Sift_Motion</string>
     <string name="toast_motion_failed">Impossibile esportare il video in movimento</string>
     <string name="toast_no_app_open">Nessuna app disponibile per aprire questo file</string>
     <string name="toast_no_app_wallpaper">Nessuna app disponibile per impostare lo sfondo</string>
@@ -731,14 +731,14 @@
     <string name="action_open_external_editor">Apri in un editor esterno</string>
     <string name="video_trim_export_frame">Esporta fotogramma</string>
     <string name="video_trim_save_copy">Salva come copia</string>
-    <string name="video_trim_save_copy_sub">Mantieni il video originale e salva il clip tagliato in Movies/Photon Gallery</string>
+    <string name="video_trim_save_copy_sub">Mantieni il video originale e salva il clip tagliato in Movies/Sift Gallery</string>
     <string name="video_trim_replace_original">Sovrascrivi originale</string>
     <string name="video_trim_replace_original_sub">Sovrascrivi il file video esistente con il clip tagliato</string>
     <string name="video_trim_exporting">Taglio del video in corso…</string>
-    <string name="video_trim_saved_copy">Video tagliato salvato in Movies/Photon Gallery</string>
+    <string name="video_trim_saved_copy">Video tagliato salvato in Movies/Sift Gallery</string>
     <string name="video_trim_replaced">Video originale sovrascritto</string>
     <string name="video_trim_failed">Impossibile tagliare il video</string>
-    <string name="video_frame_saved">Fotogramma salvato in Pictures/Photon Gallery</string>
+    <string name="video_frame_saved">Fotogramma salvato in Pictures/Sift Gallery</string>
     <string name="video_frame_failed">Impossibile esportare il fotogramma</string>
     <string name="video_trim_tab_trim">Taglia</string>
     <string name="video_trim_tab_speed">Velocità</string>
@@ -833,22 +833,22 @@
     <string name="setting_typography_title">Tipografia</string>
     <string name="setting_corner_radius_dp">%1$d dp</string>
     <string name="setting_default_startup_tab">Scheda iniziale predefinita</string>
-    <string name="setting_default_startup_tab_sub">Scegli quale scheda aprire per prima all\'avvio di Photon Gallery</string>
+    <string name="setting_default_startup_tab_sub">Scegli quale scheda aprire per prima all\'avvio di Sift Gallery</string>
     <string name="setting_media_viewer_playback_title">Visualizzatore multimediale e riproduzione</string>
     <string name="setting_backup_restore_title">Backup e ripristino</string>
     <string name="setting_backup_title">Backup delle impostazioni</string>
     <string name="setting_backup_sub">Esporta preferenze, tema e scelte di layout in un file JSON</string>
     <string name="setting_restore_title">Ripristina impostazioni</string>
-    <string name="setting_restore_sub">Importa le preferenze da un file di backup di Photon Gallery salvato</string>
+    <string name="setting_restore_sub">Importa le preferenze da un file di backup di Sift Gallery salvato</string>
     <string name="toast_backup_open_failed">Impossibile aprire il file di destinazione</string>
     <string name="toast_backup_success">Backup delle impostazioni completato</string>
     <string name="toast_backup_failed">Impossibile eseguire il backup delle impostazioni</string>
     <string name="toast_restore_read_failed">Impossibile leggere il file di backup</string>
     <string name="toast_restore_success">Impostazioni ripristinate: %1$d</string>
     <string name="toast_restore_failed">Impossibile ripristinare le impostazioni</string>
-    <string name="privacy_dialog_body">Photon Gallery è progettata con un approccio che mette la privacy al primo posto.\n\n• Tutta l\'elaborazione di Ricerca intelligente, rilevamento dei volti e OCR avviene interamente sul tuo dispositivo.\n\n• Non viene raccolto né caricato su alcun server remoto alcun dato di telemetria, statistica d\'uso, analisi di tracciamento o dato personale.\n\n• Il codice sorgente dell\'app è completamente aperto e consultabile da chiunque.</string>
+    <string name="privacy_dialog_body">Sift Gallery è progettata con un approccio che mette la privacy al primo posto.\n\n• Tutta l\'elaborazione di Ricerca intelligente, rilevamento dei volti e OCR avviene interamente sul tuo dispositivo.\n\n• Non viene raccolto né caricato su alcun server remoto alcun dato di telemetria, statistica d\'uso, analisi di tracciamento o dato personale.\n\n• Il codice sorgente dell\'app è completamente aperto e consultabile da chiunque.</string>
     <string name="applock_title">Blocco app</string>
-    <string name="applock_sub">Richiedi PIN o impronta digitale per aprire Photon Gallery</string>
+    <string name="applock_sub">Richiedi PIN o impronta digitale per aprire Sift Gallery</string>
     <string name="applock_biometric_title">Sblocco biometrico</string>
     <string name="applock_biometric_sub">Usa l\'impronta digitale o il volto per sbloccare l\'app</string>
     <string name="applock_no_biometrics_toast">Nessun dato biometrico registrato su questo dispositivo</string>
@@ -883,7 +883,7 @@
     <string name="preview_tile_story">Storia</string>
     <string name="preview_tile_hero">Principale</string>
     <string name="language_system_settings_link">Impostazioni lingua di sistema ↗</string>
-    <string name="applock_locked_title">Photon Gallery bloccata</string>
+    <string name="applock_locked_title">Sift Gallery bloccata</string>
     <string name="applock_lockout_wait">Troppi tentativi. Riprova tra %1$ds</string>
     <string name="applock_prompt_pin_biometric">Inserisci il PIN a 4 cifre o tocca l\'impronta digitale</string>
     <string name="applock_prompt_pin_only">Inserisci il PIN a 4 cifre per sbloccare</string>
@@ -895,7 +895,7 @@
     <string name="applock_create_title">Crea il PIN del blocco app</string>
     <string name="applock_confirm_pin_title">Conferma il PIN</string>
     <string name="applock_verify_current_sub">Inserisci il PIN a 4 cifre attuale del blocco app</string>
-    <string name="applock_choose_new_sub">Scegli un PIN a 4 cifre per proteggere Photon Gallery</string>
+    <string name="applock_choose_new_sub">Scegli un PIN a 4 cifre per proteggere Sift Gallery</string>
     <string name="applock_reenter_sub">Inserisci di nuovo il PIN a 4 cifre per confermare</string>
     <string name="applock_step_1">Passaggio 1 di 2: inserisci il PIN</string>
     <string name="applock_step_2">Passaggio 2 di 2: conferma il PIN</string>
@@ -912,7 +912,7 @@
     <string name="update_dialog_ready_sub">Download completato. Tocca qui sotto per avviare l\'installazione.</string>
     <string name="update_dialog_install_now">Installa ora</string>
     <string name="update_dialog_uptodate_title">Sei aggiornato!</string>
-    <string name="update_dialog_uptodate_sub">Photon Gallery %1$s è attualmente la versione più recente disponibile.</string>
+    <string name="update_dialog_uptodate_sub">Sift Gallery %1$s è attualmente la versione più recente disponibile.</string>
     <string name="update_dialog_ok">OK</string>
     <string name="update_dialog_error_title">Controllo aggiornamenti non riuscito</string>
     <string name="update_dialog_dismiss">Chiudi</string>
@@ -1205,7 +1205,7 @@
     <string name="vault_enter_pin_dialog_msg">Inserisci il PIN a 4 cifre della Cassaforte per continuare.</string>
     <string name="vault_4_digit_pin_label">PIN a 4 cifre</string>
     <string name="vault_persist_banner_title">Resiste a cancellazione dei dati e reinstallazioni</string>
-    <string name="vault_persist_banner_desc">Concedi l\'accesso a tutti i file per salvare gli elementi crittografati della Cassaforte in .PhotonPrivateSpace.</string>
+    <string name="vault_persist_banner_desc">Concedi l\'accesso a tutti i file per salvare gli elementi crittografati della Cassaforte in .SiftPrivateSpace.</string>
     <string name="cd_rescan">Riscansiona</string>
     <string name="toast_merged_into">Unito in %1$s</string>
     <string name="toast_merge_failed">Impossibile unire le persone</string>
@@ -1218,7 +1218,7 @@
     <string name="toast_lens_not_installed">Google Lens non è installato</string>
     <string name="toast_print_unavailable">Servizio di stampa non disponibile</string>
     <string name="print_render_failed">Impossibile preparare la foto per la stampa</string>
-    <string name="print_job_default_name">Foto Photon</string>
+    <string name="print_job_default_name">Foto Sift</string>
     <string name="cd_play">Riproduci</string>
     <string name="cd_pause">Pausa</string>
     <string name="cd_mute">Disattiva l\'audio</string>
@@ -1573,7 +1573,7 @@
     <string name="ai_on_device_pill">Sul dispositivo</string>
     <string name="ai_privacy_sheet_title">Tutto resta sul tuo telefono</string>
     <string name="ai_privacy_sheet_sub">Modelli open source · Nessun caricamento nel cloud</string>
-    <string name="ai_privacy_sheet_body">I modelli si scaricano una sola volta e funzionano direttamente sul dispositivo. Le tue foto, i tuoi video, il testo riconosciuto e i gruppi di volti sono archiviati in privato in Photon e non vengono mai inviati altrove.</string>
+    <string name="ai_privacy_sheet_body">I modelli si scaricano una sola volta e funzionano direttamente sul dispositivo. Le tue foto, i tuoi video, il testo riconosciuto e i gruppi di volti sono archiviati in privato in Sift e non vengono mai inviati altrove.</string>
     <string name="ai_privacy_sheet_storage_label">Spazio usato dai modelli</string>
     <string name="ai_scope_folders_all">Tutte le cartelle della fotocamera</string>
     <string name="ai_scope_folders_skip_one">Tutte le cartelle della fotocamera · 1 cartella nascosta saltata</string>
@@ -1755,7 +1755,7 @@
     <string name="people_model_required_sub" formatted="false">Il raggruppamento dei volti avviene al 100% sul dispositivo per la massima privacy, ma richiede il download del modello di riconoscimento dei volti (~13 MB).</string>
     <string name="people_download_in_settings">Scarica nelle Impostazioni</string>
     <string name="people_empty_title">Nessuna persona riconosciuta</string>
-    <string name="people_empty_sub">Photon Gallery raggruppa i volti automaticamente in background durante la ricarica. Qui compaiono solo le persone presenti in almeno 3 foto, per evitare disordine.</string>
+    <string name="people_empty_sub">Sift Gallery raggruppa i volti automaticamente in background durante la ricarica. Qui compaiono solo le persone presenti in almeno 3 foto, per evitare disordine.</string>
     <string name="people_add_name">Aggiungi nome</string>
     <string name="people_rename">Rinomina</string>
     <string name="people_filter_sheet_title">Numero minimo di foto</string>
@@ -1828,7 +1828,7 @@
 
 Non potrai più analizzare il testo delle nuove foto finché non li scarichi di nuovo. Il testo già indicizzato nella galleria resterà ricercabile.</string>
     <string name="dialog_ocr_migration_title">Aggiorna il motore di ricerca del testo</string>
-    <string name="dialog_ocr_migration_msg">Photon Gallery ha sostituito Google ML Kit con PaddleOCR PP-OCRv5, open source. Scarica ~20,4 MB una sola volta per continuare a indicizzare il testo delle nuove foto. L\'indice di ricerca del testo esistente viene conservato.</string>
+    <string name="dialog_ocr_migration_msg">Sift Gallery ha sostituito Google ML Kit con PaddleOCR PP-OCRv5, open source. Scarica ~20,4 MB una sola volta per continuare a indicizzare il testo delle nuove foto. L\'indice di ricerca del testo esistente viene conservato.</string>
     <string name="dialog_ocr_migration_download">Scarica (20,4 MB)</string>
     <string name="dialog_ocr_migration_later">Non ora</string>
     <string name="video_trim_tab_crop">Ritaglia</string>

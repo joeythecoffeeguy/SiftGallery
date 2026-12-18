@@ -730,6 +730,15 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Sift: hide or show several albums in the main timeline in one step. */
+    fun setFoldersExcluded(bucketNames: Collection<String>, excluded: Boolean) {
+        viewModelScope.launch {
+            val current = settingsRepository.excludedFoldersFlow.first().toMutableSet()
+            if (excluded) current.addAll(bucketNames) else current.removeAll(bucketNames.toSet())
+            settingsRepository.updateExcludedFolders(current)
+        }
+    }
+
     val memoriesExcludedFolders: StateFlow<Set<String>> = settingsRepository.memoriesExcludedFoldersFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

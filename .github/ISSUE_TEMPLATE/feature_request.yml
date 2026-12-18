@@ -1,11 +1,11 @@
 name: ✨ Feature Request
-description: Suggest an idea or enhancement for Photon Gallery
+description: Suggest an idea or enhancement for Sift Gallery
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for proposing an enhancement! Please keep in mind that Photon Gallery prioritizes on-device privacy, extreme performance, and Material 3 Expressive UI standards.
+        Thank you for proposing an enhancement! Please keep in mind that Sift Gallery prioritizes on-device privacy, extreme performance, and Material 3 Expressive UI standards.
   - type: textarea
     id: problem
     attributes:

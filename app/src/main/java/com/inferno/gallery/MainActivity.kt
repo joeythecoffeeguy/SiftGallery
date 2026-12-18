@@ -347,7 +347,7 @@ class MainActivity : FragmentActivity() {
             val downloadUrl = intent.getStringExtra("update_download_url")
             val apkFileName = intent.getStringExtra("update_apk_name")
             val apkSizeBytes = intent.getLongExtra("update_apk_size", 0L)
-            val releasePageUrl = intent.getStringExtra("update_release_url") ?: "https://github.com/Bn5prS/Photon_Gallery/releases/latest"
+            val releasePageUrl = intent.getStringExtra("update_release_url") ?: "https://github.com/joeythecoffeeguy/SiftGallery/releases/latest"
 
             val info = UpdateInfo(
                 currentVersion = BuildConfig.VERSION_NAME,

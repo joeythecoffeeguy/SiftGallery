@@ -136,7 +136,7 @@ class FaceModelDownloadWorker(
         try {
             val request = Request.Builder()
                 .url(FaceModelRegistry.MODEL_URL)
-                .header("User-Agent", "PhotonGallery-ModelDownloader/2.1.3")
+                .header("User-Agent", "SiftGallery-ModelDownloader/2.1.3")
                 .build()
             val downloadedOk = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {

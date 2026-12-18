@@ -191,7 +191,7 @@ class OcrModelDownloadWorker(
                 val tempFile = File(targetDir, "${target.fileName}.tmp")
                 val request = Request.Builder()
                     .url(target.url)
-                    .header("User-Agent", "PhotonGallery-ModelDownloader/4.4")
+                    .header("User-Agent", "SiftGallery-ModelDownloader/4.4")
                     .build()
 
                 val response = client.newCall(request).execute()

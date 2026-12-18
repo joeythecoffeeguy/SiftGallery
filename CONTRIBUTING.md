@@ -1,8 +1,8 @@
-# Contributing to Photon Gallery
+# Contributing to Sift Gallery
 
-Thank you for your interest in contributing to **Photon Gallery**! We are building a lightning-fast, privacy-first, on-device Android gallery with a stunning **Material 3 Expressive** design.
+Thank you for your interest in contributing to **Sift Gallery**! We are building a lightning-fast, privacy-first, on-device Android gallery with a stunning **Material 3 Expressive** design.
 
-Photon Gallery is licensed under the **GNU General Public License v3 (GPLv3)**. By contributing, you agree that your contributions will be licensed under the same terms.
+Sift Gallery is licensed under the **GNU General Public License v3 (GPLv3)**. By contributing, you agree that your contributions will be licensed under the same terms.
 
 ---
 
@@ -15,8 +15,8 @@ Photon Gallery is licensed under the **GNU General Public License v3 (GPLv3)**. 
 
 ### Clone & Build
 ```bash
-git clone https://github.com/Bn5prS/Photon_Gallery.git
-cd Photon_Gallery
+git clone https://github.com/joeythecoffeeguy/SiftGallery.git
+cd SiftGallery
 
 # Compile Kotlin sources
 ./gradlew compileDebugKotlin
@@ -32,7 +32,7 @@ cd Photon_Gallery
 
 ## 📐 Architecture & Standards
 
-Photon Gallery follows modern Android development principles and a strict Material 3 Expressive design system:
+Sift Gallery follows modern Android development principles and a strict Material 3 Expressive design system:
 
 ### 1. Architectural Stack
 - **Architecture**: MVVM with reactive UI via Kotlin Coroutines & StateFlow.

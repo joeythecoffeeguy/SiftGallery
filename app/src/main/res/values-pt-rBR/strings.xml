@@ -1,6 +1,6 @@
 <resources>
     <!-- Application Brand -->
-    <string name="app_name">Photon Gallery</string>
+    <string name="app_name">Sift Gallery</string>
     <string name="app_description">Uma galeria Android de código aberto projetada com foco em privacidade, desempenho e visuais impressionantes.</string>
 
     <!-- Navigation &amp; Tabs -->
@@ -108,7 +108,7 @@
     <string name="onboarding_welcome_tagline">Uma galeria de código aberto para navegar, organizar e pesquisar sua biblioteca de mídia.</string>
     <string name="onboarding_action_get_started">Começar</string>
     <string name="onboarding_permissions_header">Acesso às mídias</string>
-    <string name="onboarding_permissions_subtitle">O Photon Gallery precisa de acesso ao armazenamento para exibir e organizar suas fotos e vídeos. Suas mídias permanecem estritamente no seu dispositivo.</string>
+    <string name="onboarding_permissions_subtitle">O Sift Gallery precisa de acesso ao armazenamento para exibir e organizar suas fotos e vídeos. Suas mídias permanecem estritamente no seu dispositivo.</string>
     <string name="onboarding_required_permissions">Permissões necessárias</string>
     <string name="onboarding_perm_photos_videos_title">Acesso a fotos e vídeos</string>
     <string name="onboarding_perm_photos_videos_desc">Necessário para visualizar, organizar e gerenciar sua biblioteca de fotos e vídeos</string>
@@ -166,7 +166,7 @@
     <string name="setting_show_album_size">Mostrar tamanho do álbum</string>
     <string name="setting_show_album_size_sub">Exibir espaço em disco nos cartões dos álbuns</string>
     <string name="setting_app_language">Idioma do app</string>
-    <string name="setting_app_language_sub">Alterar o idioma de exibição do Photon Gallery</string>
+    <string name="setting_app_language_sub">Alterar o idioma de exibição do Sift Gallery</string>
     <string name="setting_show_hidden">Mostrar álbuns ocultos</string>
     <string name="setting_show_hidden_sub">Exibir pastas ocultas e itens do sistema com ponto</string>
     <string name="setting_show_empty">Mostrar álbuns vazios</string>
@@ -331,15 +331,15 @@
     <string name="about_project_opensource">Projeto e código aberto</string>
     <string name="about_licenses">Licenças de código aberto</string>
     <string name="about_licenses_sub">Atribuições de bibliotecas e ferramentas de terceiros</string>
-    <string name="about_brand_footer">Photon Gallery • Gratuito e de código aberto</string>
+    <string name="about_brand_footer">Sift Gallery • Gratuito e de código aberto</string>
     <string name="update_status_checking">Verificando atualizações…</string>
     <string name="update_status_available">v%1$s disponível! Toque para atualizar</string>
     <string name="update_status_uptodate">Instalado: v%1$s (Atualizado)</string>
     <string name="update_status_downloaded">v%1$s baixada. Pronta para instalar</string>
     <string name="update_status_build">Instalado: v%1$s (Compilação %2$d)</string>
     <string name="notification_channel_updates">Atualizações do app</string>
-    <string name="notification_channel_updates_desc">Avisa quando uma nova versão do Photon Gallery estiver disponível</string>
-    <string name="notification_update_title">Photon Gallery %1$s disponível</string>
+    <string name="notification_channel_updates_desc">Avisa quando uma nova versão do Sift Gallery estiver disponível</string>
+    <string name="notification_update_title">Sift Gallery %1$s disponível</string>
     <string name="notification_update_body_named">%1$s • Toque para baixar e instalar</string>
     <string name="notification_update_body_version">A versão %1$s está pronta para baixar e instalar</string>
     <string name="notification_update_available">Atualização disponível</string>
@@ -363,7 +363,7 @@
     <string name="setting_max_brightness_title">Brilho máximo em tela cheia</string>
     <string name="setting_max_brightness_sub">Aumentar temporariamente o brilho da tela ao visualizar mídia em tela cheia</string>
     <string name="setting_use_system_font_title">Usar fonte do sistema</string>
-    <string name="setting_use_system_font_sub">Usar a fonte padrão do dispositivo em vez da tipografia expressiva do Photon</string>
+    <string name="setting_use_system_font_sub">Usar a fonte padrão do dispositivo em vez da tipografia expressiva do Sift</string>
     <string name="setting_timeline_grid_title">Layout e grade da linha do tempo</string>
     <string name="setting_grid_style_title">Estilo de grade da galeria</string>
     <string name="setting_grid_style_sub">Escolha como fotos e vídeos são organizados em sua linha do tempo principal</string>
@@ -558,7 +558,7 @@ Você não poderá detectar novos rostos até baixá-lo novamente. As pessoas e 
     <string name="search_show_all_semantic">Mostrar todas as correspondências semânticas (%1$d)</string>
     <string name="toast_collage_saved">Colagem salva na galeria!</string>
     <string name="toast_stitch_saved">Salvo na galeria!</string>
-    <string name="toast_motion_saved">Vídeo em movimento salvo em Movies/Photon_Motion</string>
+    <string name="toast_motion_saved">Vídeo em movimento salvo em Movies/Sift_Motion</string>
     <string name="toast_motion_failed">Falha ao exportar vídeo em movimento</string>
     <string name="toast_no_app_open">Nenhum aplicativo disponível para abrir este arquivo</string>
     <string name="toast_no_app_wallpaper">Nenhum aplicativo disponível para definir papel de parede</string>

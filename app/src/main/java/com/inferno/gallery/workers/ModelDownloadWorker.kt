@@ -182,7 +182,7 @@ class ModelDownloadWorker(
 
                 val request = Request.Builder()
                     .url(url)
-                    .header("User-Agent", "PhotonGallery-ModelDownloader/2.0")
+                    .header("User-Agent", "SiftGallery-ModelDownloader/2.0")
                     .build()
 
                 val response = client.newCall(request).execute()

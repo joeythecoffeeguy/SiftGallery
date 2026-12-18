@@ -275,7 +275,7 @@ class SettingsRepository private constructor(private val context: Context) {
                 throw IllegalArgumentException("Invalid JSON backup file", e)
             }
             if (root.optString("app") != "PhotonGallery" || !root.has("settings")) {
-                throw IllegalArgumentException("Not a valid Photon Gallery settings backup file")
+                throw IllegalArgumentException("Not a valid settings backup file")
             }
             val settingsObj = root.getJSONObject("settings")
             val result = LinkedHashMap<String, TypedSettingValue>()

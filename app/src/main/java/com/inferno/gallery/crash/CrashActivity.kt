@@ -29,7 +29,7 @@ class CrashActivity : FragmentActivity() {
     companion object {
         const val EXTRA_CRASH_REPORT = "crash_report"
         const val EXTRA_CRASH_LOG_PATH = "crash_log_path"
-        private const val GITHUB_ISSUES_URL = "https://github.com/Bn5prS/Photon_Gallery/issues/new"
+        private const val GITHUB_ISSUES_URL = "https://github.com/joeythecoffeeguy/SiftGallery/issues/new"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,7 +65,7 @@ class CrashActivity : FragmentActivity() {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, "Photon Gallery Crash Report")
+                    putExtra(Intent.EXTRA_SUBJECT, "Sift Gallery Crash Report")
                     putExtra(Intent.EXTRA_TEXT, "Crash report attached.\n\nPlease include steps to reproduce if possible.")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
@@ -74,7 +74,7 @@ class CrashActivity : FragmentActivity() {
                 // Fallback: share as text
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "Photon Gallery Crash Report")
+                    putExtra(Intent.EXTRA_SUBJECT, "Sift Gallery Crash Report")
                     putExtra(Intent.EXTRA_TEXT, report)
                 }
                 startActivity(Intent.createChooser(shareIntent, "Share Crash Log"))
@@ -133,7 +133,7 @@ class CrashActivity : FragmentActivity() {
 
     private fun copyCrashLog(report: String) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("Photon Gallery Crash Log", report)
+        val clip = android.content.ClipData.newPlainText("Sift Gallery Crash Log", report)
         clipboard.setPrimaryClip(clip)
     }
 

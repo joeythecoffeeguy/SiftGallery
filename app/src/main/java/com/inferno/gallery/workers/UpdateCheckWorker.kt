@@ -62,7 +62,7 @@ class UpdateCheckWorker(
                 Log.i(TAG, "New update found: ${updateInfo.latestVersion}. Showing notification.")
                 UpdateNotificationHelper.showUpdateNotification(applicationContext, updateInfo)
             } else {
-                Log.d(TAG, "Photon Gallery is up to date ($currentVersion)")
+                Log.d(TAG, "Sift Gallery is up to date ($currentVersion)")
             }
 
             Result.success()

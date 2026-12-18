@@ -1,6 +1,6 @@
 <resources>
     <!-- Application Brand -->
-    <string name="app_name">Photon Gallery</string>
+    <string name="app_name">Sift Gallery</string>
     <string name="app_description">一款開源、注重隱私，兼顧流暢效能與出色視覺體驗的 Android 相簿應用程式。</string>
 
     <!-- Navigation &amp; Tabs -->
@@ -121,7 +121,7 @@
     <string name="onboarding_welcome_tagline">一款開源相簿應用程式，協助你輕鬆瀏覽、整理與搜尋本機媒體庫。</string>
     <string name="onboarding_action_get_started">開始使用</string>
     <string name="onboarding_permissions_header">存取你的媒體檔案</string>
-    <string name="onboarding_permissions_subtitle">Photon Gallery 需要儲存空間權限才能顯示並整理你的相片與影片。所有媒體資料皆安全保留在裝置本機。</string>
+    <string name="onboarding_permissions_subtitle">Sift Gallery 需要儲存空間權限才能顯示並整理你的相片與影片。所有媒體資料皆安全保留在裝置本機。</string>
     <string name="onboarding_required_permissions">必要權限</string>
     <string name="onboarding_perm_photos_videos_title">相片和影片權限</string>
     <string name="onboarding_perm_photos_videos_desc">用於檢視、整理與管理你的相片和影片庫</string>
@@ -191,7 +191,7 @@
     <string name="setting_show_album_size">顯示相簿佔用空間</string>
     <string name="setting_show_album_size_sub">在相簿卡片上顯示佔用的儲存空間大小</string>
     <string name="setting_app_language">應用程式語言</string>
-    <string name="setting_app_language_sub">變更 Photon Gallery 的介面顯示語言</string>
+    <string name="setting_app_language_sub">變更 Sift Gallery 的介面顯示語言</string>
     <string name="setting_show_hidden">顯示隱藏相簿</string>
     <string name="setting_show_hidden_sub">顯示以點號開頭及隱藏的系統媒體資料夾</string>
     <string name="setting_show_empty">顯示空白相簿</string>
@@ -375,15 +375,15 @@
     <string name="about_project_opensource">專案與開放原始碼</string>
     <string name="about_licenses">開放原始碼授權</string>
     <string name="about_licenses_sub">第三方函式庫與工具的署名與授權聲明</string>
-    <string name="about_brand_footer">Photon Gallery • 免費且開放原始碼</string>
+    <string name="about_brand_footer">Sift Gallery • 免費且開放原始碼</string>
     <string name="update_status_checking">正在檢查更新…</string>
     <string name="update_status_available">有新版本 v%1$s，點選更新</string>
     <string name="update_status_uptodate">已安裝：v%1$s（已是最新版本）</string>
     <string name="update_status_downloaded">已下載 v%1$s，可立即安裝</string>
     <string name="update_status_build">已安裝：v%1$s（組建 %2$d）</string>
     <string name="notification_channel_updates">應用程式更新</string>
-    <string name="notification_channel_updates_desc">有 Photon Gallery 新版本可用時顯示通知</string>
-    <string name="notification_update_title">Photon Gallery %1$s 已推出</string>
+    <string name="notification_channel_updates_desc">有 Sift Gallery 新版本可用時顯示通知</string>
+    <string name="notification_update_title">Sift Gallery %1$s 已推出</string>
     <string name="notification_update_body_named">%1$s • 輕觸下載並安裝</string>
     <string name="notification_update_body_version">版本 %1$s 已可下載並安裝</string>
     <string name="notification_update_available">有可用的更新</string>
@@ -408,7 +408,7 @@
     <string name="setting_max_brightness_title">全螢幕時調至最高亮度</string>
     <string name="setting_max_brightness_sub">全螢幕檢視媒體時暫時將螢幕調至最高亮度</string>
     <string name="setting_use_system_font_title">使用系統字型</string>
-    <string name="setting_use_system_font_sub">使用裝置預設字型，取代 Photon 的自訂靈動排版字型</string>
+    <string name="setting_use_system_font_sub">使用裝置預設字型，取代 Sift 的自訂靈動排版字型</string>
     <string name="setting_timeline_grid_title">時間軸版面與格線</string>
     <string name="setting_grid_style_title">主圖庫格線樣式</string>
     <string name="setting_grid_style_sub">選擇主時間軸中相片與影片的排列方式</string>
@@ -572,7 +572,7 @@
     <string name="dialog_rebuild_text_index_title">重建文字索引</string>
     <string name="dialog_rebuild_text_index_msg">這將會清除所有已快取的 OCR 文字辨識項目，並從頭重新索引圖庫內所有圖片中的文字。確定要繼續嗎？</string>
     <string name="dialog_ocr_migration_title">更新文字搜尋引擎</string>
-    <string name="dialog_ocr_migration_msg">Photon Gallery 已將 Google ML Kit 替換為開源的 PaddleOCR PP-OCRv5。只需下載一次（約 20.4 MB）即可繼續索引新相片中的文字，原有的文字搜尋索引會完整保留。</string>
+    <string name="dialog_ocr_migration_msg">Sift Gallery 已將 Google ML Kit 替換為開源的 PaddleOCR PP-OCRv5。只需下載一次（約 20.4 MB）即可繼續索引新相片中的文字，原有的文字搜尋索引會完整保留。</string>
     <string name="dialog_ocr_migration_download">下載（20.4 MB）</string>
     <string name="dialog_ocr_migration_later">稍後</string>
     <string name="dialog_privacy_notice_title">隱私聲明</string>
@@ -721,7 +721,7 @@
     <string name="search_show_all_semantic">顯示全部語意相符結果（%1$d）</string>
     <string name="toast_collage_saved">拼貼相片已儲存至相簿</string>
     <string name="toast_stitch_saved">已儲存至相簿</string>
-    <string name="toast_motion_saved">動態影片已儲存至 Movies/Photon_Motion</string>
+    <string name="toast_motion_saved">動態影片已儲存至 Movies/Sift_Motion</string>
     <string name="toast_motion_failed">匯出動態影片失敗</string>
     <string name="toast_no_app_open">沒有可用於開啟此檔案的應用程式</string>
     <string name="toast_no_app_wallpaper">沒有可用於設定桌布的應用程式</string>
@@ -761,14 +761,14 @@
     <string name="action_open_external_editor">以其他編輯器開啟</string>
     <string name="video_trim_export_frame">匯出影格</string>
     <string name="video_trim_save_copy">另存複本</string>
-    <string name="video_trim_save_copy_sub">保留原始影片，將修剪後的片段儲存至 Movies/Photon Gallery</string>
+    <string name="video_trim_save_copy_sub">保留原始影片，將修剪後的片段儲存至 Movies/Sift Gallery</string>
     <string name="video_trim_replace_original">取代原影片</string>
     <string name="video_trim_replace_original_sub">以修剪後的片段直接覆寫現有影片檔案</string>
     <string name="video_trim_exporting">正在修剪影片…</string>
-    <string name="video_trim_saved_copy">已將修剪後的影片儲存至 Movies/Photon Gallery</string>
+    <string name="video_trim_saved_copy">已將修剪後的影片儲存至 Movies/Sift Gallery</string>
     <string name="video_trim_replaced">已取代原影片</string>
     <string name="video_trim_failed">影片修剪失敗</string>
-    <string name="video_frame_saved">已將影格儲存至 Pictures/Photon Gallery</string>
+    <string name="video_frame_saved">已將影格儲存至 Pictures/Sift Gallery</string>
     <string name="video_frame_failed">匯出影格失敗</string>
     <string name="video_trim_tab_trim">修剪</string>
     <string name="video_trim_tab_speed">速度</string>
@@ -877,20 +877,20 @@
     <string name="setting_typography_title">字型與排版</string>
     <string name="setting_corner_radius_dp">%1$d dp</string>
     <string name="setting_default_startup_tab">預設啟動分頁</string>
-    <string name="setting_default_startup_tab_sub">選擇開啟 Photon Gallery 時優先顯示的分頁</string>
+    <string name="setting_default_startup_tab_sub">選擇開啟 Sift Gallery 時優先顯示的分頁</string>
     <string name="setting_media_viewer_playback_title">媒體檢視器與播放</string>
     <string name="setting_backup_restore_title">備份與還原</string>
     <string name="setting_backup_title">備份設定</string>
     <string name="setting_backup_sub">將偏好設定、主題與版面配置匯出為 JSON 檔案</string>
     <string name="setting_restore_title">還原設定</string>
-    <string name="setting_restore_sub">從已儲存的 Photon Gallery 備份檔案匯入設定</string>
+    <string name="setting_restore_sub">從已儲存的 Sift Gallery 備份檔案匯入設定</string>
     <string name="toast_backup_open_failed">無法開啟目標檔案</string>
     <string name="toast_backup_success">設定備份成功</string>
     <string name="toast_backup_failed">備份設定失敗</string>
     <string name="toast_restore_read_failed">無法讀取備份檔案</string>
     <string name="toast_restore_success">已還原 %1$d 項設定</string>
     <string name="toast_restore_failed">還原設定失敗</string>
-    <string name="privacy_dialog_body">Photon Gallery 堅持隱私優先的設計理念：\n\n• 所有智慧搜尋、臉孔辨識與 OCR 文字辨識皆完全在你的裝置本機進行。\n\n• 不收集任何遙測資料、使用統計、追蹤分析或個人資訊，也不會上傳至任何遠端伺服器。\n\n• 應用程式原始碼完全公開，歡迎任何人檢視查核。</string>
+    <string name="privacy_dialog_body">Sift Gallery 堅持隱私優先的設計理念：\n\n• 所有智慧搜尋、臉孔辨識與 OCR 文字辨識皆完全在你的裝置本機進行。\n\n• 不收集任何遙測資料、使用統計、追蹤分析或個人資訊，也不會上傳至任何遠端伺服器。\n\n• 應用程式原始碼完全公開，歡迎任何人檢視查核。</string>
     <string name="ai_privacy_banner_title" formatted="false">100% 裝置端運作且完全開源</string>
     <string name="ai_privacy_banner_desc">這些 AI 模型皆為開源且完全可選，僅需下載一次。所有相片掃描、文字辨識與臉孔分群均在裝置本機執行，絕不會將圖片或個人資料傳送至任何雲端或外部伺服器。</string>
     <string name="ai_indexing_scope_title">索引範圍</string>
@@ -960,7 +960,7 @@
     <string name="ai_smart_indexing_progress">正在使用 AI 索引相片…</string>
     <string name="ai_smart_indexing_complete">AI 索引已完成</string>
     <string name="applock_title">應用程式鎖</string>
-    <string name="applock_sub">開啟 Photon Gallery 時須輸入 PIN 碼或進行生物辨識</string>
+    <string name="applock_sub">開啟 Sift Gallery 時須輸入 PIN 碼或進行生物辨識</string>
     <string name="applock_biometric_title">生物辨識解鎖</string>
     <string name="applock_biometric_sub">使用指紋或臉部辨識解鎖應用程式</string>
     <string name="applock_no_biometrics_toast">此裝置尚未註冊生物辨識資料</string>
@@ -1034,7 +1034,7 @@
     <string name="ai_folders_options_title">選項</string>
     <string name="language_system_settings_link">系統語言設定 ↗</string>
     <string name="toolbar_tools_count">%1$d/6 項工具</string>
-    <string name="applock_locked_title">Photon Gallery 已鎖定</string>
+    <string name="applock_locked_title">Sift Gallery 已鎖定</string>
     <string name="applock_lockout_wait">嘗試次數過多，請於 %1$d 秒後再試</string>
     <string name="applock_prompt_pin_biometric">請輸入 4 位數 PIN 碼或使用生物辨識解鎖</string>
     <string name="applock_prompt_pin_only">請輸入 4 位數 PIN 碼以解鎖</string>
@@ -1046,7 +1046,7 @@
     <string name="applock_create_title">建立應用程式鎖 PIN 碼</string>
     <string name="applock_confirm_pin_title">確認 PIN 碼</string>
     <string name="applock_verify_current_sub">請輸入目前的 4 位數應用程式鎖 PIN 碼</string>
-    <string name="applock_choose_new_sub">設定 4 位數 PIN 碼以保護 Photon Gallery</string>
+    <string name="applock_choose_new_sub">設定 4 位數 PIN 碼以保護 Sift Gallery</string>
     <string name="applock_reenter_sub">請再次輸入 4 位數 PIN 碼以確認</string>
     <string name="applock_step_1">第 1 步（共 2 步）：輸入 PIN 碼</string>
     <string name="applock_step_2">第 2 步（共 2 步）：確認 PIN 碼</string>
@@ -1063,7 +1063,7 @@
     <string name="update_dialog_ready_sub">下載完成，點選下方按鈕即可啟動安裝程式。</string>
     <string name="update_dialog_install_now">立即安裝</string>
     <string name="update_dialog_uptodate_title">已是最新版本</string>
-    <string name="update_dialog_uptodate_sub">目前安裝的 Photon Gallery %1$s 已是最新版本。</string>
+    <string name="update_dialog_uptodate_sub">目前安裝的 Sift Gallery %1$s 已是最新版本。</string>
     <string name="update_dialog_ok">確定</string>
     <string name="update_dialog_error_title">檢查更新失敗</string>
     <string name="update_dialog_dismiss">關閉</string>
@@ -1460,7 +1460,7 @@
     <string name="vault_enter_pin_dialog_msg">請輸入您的 4 位數隱私空間 PIN 碼以繼續。</string>
     <string name="vault_4_digit_pin_label">4 位數 PIN 碼</string>
     <string name="vault_persist_banner_title">跨重裝保留私密資料</string>
-    <string name="vault_persist_banner_desc">授予所有檔案存取權限後，隱私空間中的加密項目將同步備份至 .PhotonPrivateSpace。</string>
+    <string name="vault_persist_banner_desc">授予所有檔案存取權限後，隱私空間中的加密項目將同步備份至 .SiftPrivateSpace。</string>
     <string name="cleaner_tab_all">全部</string>
     <string name="cleaner_tab_similar">相似</string>
     <string name="cleaner_tab_exact">完全相同</string>
@@ -1584,7 +1584,7 @@
     <string name="people_model_required_sub" formatted="false">人臉分群完全於裝置本機執行，充分保護您的隱私，使用前需先下載人臉辨識模型（約 13 MB）。</string>
     <string name="people_download_in_settings">在設定中下載</string>
     <string name="people_empty_title">尚未辨識到任何人物</string>
-    <string name="people_empty_sub">裝置充電時，Photon 相簿會在背景自動分群人臉；為保持版面簡潔，此處預設僅顯示出現於至少 3 張相片中的人物。</string>
+    <string name="people_empty_sub">裝置充電時，Sift 相簿會在背景自動分群人臉；為保持版面簡潔，此處預設僅顯示出現於至少 3 張相片中的人物。</string>
     <string name="people_add_name">新增姓名</string>
     <string name="people_rename">重新命名</string>
     <string name="people_filter_sheet_title">依相片數量篩選</string>
@@ -1611,7 +1611,7 @@
     <string name="toast_lens_not_installed">未安裝 Google 智慧鏡頭</string>
     <string name="toast_print_unavailable">列印服務無法使用</string>
     <string name="print_render_failed">無法轉譯要列印的相片</string>
-    <string name="print_job_default_name">Photon 相片</string>
+    <string name="print_job_default_name">Sift 相片</string>
     <string name="cd_play">播放</string>
     <string name="cd_pause">暫停</string>
     <string name="cd_mute">靜音</string>

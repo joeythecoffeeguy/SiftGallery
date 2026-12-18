@@ -25,7 +25,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 object VaultPersistentStorage {
 
-    private const val PERSISTENT_DIR_NAME = ".PhotonPrivateSpace"
+    private const val PERSISTENT_DIR_NAME = ".SiftPrivateSpace"
     private const val AUTH_FILE_NAME = "vault_auth.json"
     private const val MANIFEST_FILE_NAME = "vault_manifest.enc"
     private val MANIFEST_MAGIC = "PVMNF1".toByteArray(Charsets.US_ASCII)

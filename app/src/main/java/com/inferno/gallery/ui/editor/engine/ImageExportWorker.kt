@@ -250,7 +250,7 @@ object ImageExportWorker {
                 }
                 sourceUri
             } else {
-                val originalName = queryDisplayName(context, sourceUri) ?: "Photon_${System.currentTimeMillis()}"
+                val originalName = queryDisplayName(context, sourceUri) ?: "Sift_${System.currentTimeMillis()}"
                 val baseName = if (originalName.contains(".")) originalName.substringBeforeLast(".") else originalName
                 val cleanBase = if (baseName.endsWith("-edited")) baseName else "$baseName-edited"
                 val newDisplayName = "$cleanBase.jpg"
@@ -258,7 +258,7 @@ object ImageExportWorker {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, newDisplayName)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Photon")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sift Gallery")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
 

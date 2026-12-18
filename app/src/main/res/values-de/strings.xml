@@ -1,6 +1,6 @@
 <resources>
     <!-- Application Brand -->
-    <string name="app_name">Photon Gallery</string>
+    <string name="app_name">Sift Gallery</string>
     <string name="app_description">Eine quelloffene Android-Galerie mit Fokus auf Privatsphäre, Performance und beeindruckende Optik.</string>
 
     <!-- Navigation &amp; Tabs -->
@@ -108,7 +108,7 @@
     <string name="onboarding_welcome_tagline">Eine Open-Source-Galerie zum Durchsuchen, Organisieren und Finden Ihrer Medienbibliothek.</string>
     <string name="onboarding_action_get_started">Loslegen</string>
     <string name="onboarding_permissions_header">Medienzugriff</string>
-    <string name="onboarding_permissions_subtitle">Photon Gallery benötigt Zugriff auf Ihren Speicher, um Ihre Fotos und Videos anzuzeigen und zu organisieren. Ihre Daten bleiben vollständig auf Ihrem Gerät.</string>
+    <string name="onboarding_permissions_subtitle">Sift Gallery benötigt Zugriff auf Ihren Speicher, um Ihre Fotos und Videos anzuzeigen und zu organisieren. Ihre Daten bleiben vollständig auf Ihrem Gerät.</string>
     <string name="onboarding_required_permissions">Erforderliche Berechtigungen</string>
     <string name="onboarding_perm_photos_videos_title">Zugriff auf Fotos und Videos</string>
     <string name="onboarding_perm_photos_videos_desc">Erforderlich zum Anzeigen, Verwalten und Organisieren deiner Foto- und Videogalerie</string>
@@ -166,7 +166,7 @@
     <string name="setting_show_album_size">Albumspeichergröße anzeigen</string>
     <string name="setting_show_album_size_sub">Speicherplatzgröße auf Albumkarten anzeigen</string>
     <string name="setting_app_language">App-Sprache</string>
-    <string name="setting_app_language_sub">Anzeigesprache für Photon Gallery ändern</string>
+    <string name="setting_app_language_sub">Anzeigesprache für Sift Gallery ändern</string>
     <string name="setting_show_hidden">Versteckte Alben anzeigen</string>
     <string name="setting_show_hidden_sub">Versteckte Systemordner mit Punkt-Präfix anzeigen</string>
     <string name="setting_show_empty">Leere Alben anzeigen</string>
@@ -331,15 +331,15 @@
     <string name="about_project_opensource">Projekt &amp; Open Source</string>
     <string name="about_licenses">Open-Source-Lizenzen</string>
     <string name="about_licenses_sub">Zuordnungen für Drittanbieter-Bibliotheken und -Tools</string>
-    <string name="about_brand_footer">Photon Gallery • Kostenlos &amp; Open Source</string>
+    <string name="about_brand_footer">Sift Gallery • Kostenlos &amp; Open Source</string>
     <string name="update_status_checking">Nach Updates suchen…</string>
     <string name="update_status_available">v%1$s verfügbar! Zum Aktualisieren tippen</string>
     <string name="update_status_uptodate">Installiert: v%1$s (Auf dem neuesten Stand)</string>
     <string name="update_status_downloaded">v%1$s heruntergeladen. Bereit zur Installation</string>
     <string name="update_status_build">Installiert: v%1$s (Build %2$d)</string>
     <string name="notification_channel_updates">App-Updates</string>
-    <string name="notification_channel_updates_desc">Benachrichtigt, wenn eine neue Version von Photon Gallery verfügbar ist</string>
-    <string name="notification_update_title">Photon Gallery %1$s verfügbar</string>
+    <string name="notification_channel_updates_desc">Benachrichtigt, wenn eine neue Version von Sift Gallery verfügbar ist</string>
+    <string name="notification_update_title">Sift Gallery %1$s verfügbar</string>
     <string name="notification_update_body_named">%1$s • Zum Herunterladen und Installieren tippen</string>
     <string name="notification_update_body_version">Version %1$s steht zum Herunterladen und Installieren bereit</string>
     <string name="notification_update_available">Update verfügbar</string>
@@ -363,7 +363,7 @@
     <string name="setting_max_brightness_title">Maximale Helligkeit im Vollbild</string>
     <string name="setting_max_brightness_sub">Bildschirmhelligkeit beim Betrachten von Medien im Vollbild temporär maximieren</string>
     <string name="setting_use_system_font_title">Systemschriftart verwenden</string>
-    <string name="setting_use_system_font_sub">Standardschriftart des Geräts anstelle der ausdrucksstarken Photon-Schriftart verwenden</string>
+    <string name="setting_use_system_font_sub">Standardschriftart des Geräts anstelle der ausdrucksstarken Sift-Schriftart verwenden</string>
     <string name="setting_timeline_grid_title">Timeline-Layout &amp; Raster</string>
     <string name="setting_grid_style_title">Rasterstil der Hauptgalerie</string>
     <string name="setting_grid_style_sub">Wählen Sie, wie Fotos und Videos in Ihrer Haupt-Timeline angeordnet werden</string>
@@ -558,7 +558,7 @@ Neue Gesichter können erst nach erneutem Download erkannt werden. Vorhandene Pe
     <string name="search_show_all_semantic">Alle semantischen Treffer anzeigen (%1$d)</string>
     <string name="toast_collage_saved">Collage in der Galerie gespeichert!</string>
     <string name="toast_stitch_saved">In der Galerie gespeichert!</string>
-    <string name="toast_motion_saved">Bewegtbild in Movies/Photon_Motion gespeichert</string>
+    <string name="toast_motion_saved">Bewegtbild in Movies/Sift_Motion gespeichert</string>
     <string name="toast_motion_failed">Exportieren des Bewegtbilds fehlgeschlagen</string>
     <string name="toast_no_app_open">Keine App zum Öffnen dieser Datei verfügbar</string>
     <string name="toast_no_app_wallpaper">Keine App zum Festlegen des Hintergrundbilds verfügbar</string>

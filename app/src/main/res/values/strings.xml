@@ -1,6 +1,6 @@
 <resources>
     <!-- Application Brand -->
-    <string name="app_name">Photon Gallery</string>
+    <string name="app_name">Sift Gallery</string>
     <string name="app_description">An open-source, privacy-first Android gallery designed around performance and stunning visuals.</string>
 
     <!-- Navigation &amp; Tabs -->
@@ -121,7 +121,7 @@
     <string name="onboarding_welcome_tagline">An open-source gallery to browse, organize, and search your media library.</string>
     <string name="onboarding_action_get_started">Get Started</string>
     <string name="onboarding_permissions_header">Library access</string>
-    <string name="onboarding_permissions_subtitle">Allow storage permissions so Photon Gallery can browse albums, timelines, and move files.</string>
+    <string name="onboarding_permissions_subtitle">Allow storage permissions so Sift Gallery can browse albums, timelines, and move files.</string>
     <string name="onboarding_required_permissions">Required Permissions</string>
     <string name="onboarding_perm_photos_videos_title">Photos &amp; videos</string>
     <string name="onboarding_perm_photos_videos_desc">Browse albums, timelines, and fullscreen media</string>
@@ -196,7 +196,7 @@
     <string name="setting_show_album_size">Show Album Storage Size</string>
     <string name="setting_show_album_size_sub">Display disk storage size on album cards</string>
     <string name="setting_app_language">App Language</string>
-    <string name="setting_app_language_sub">Change the display language for Photon Gallery</string>
+    <string name="setting_app_language_sub">Change the display language for Sift Gallery</string>
     <string name="setting_show_hidden">Show Hidden Albums</string>
     <string name="setting_show_hidden_sub">Display dot-prefixed and hidden system media folders</string>
     <string name="setting_show_empty">Show Empty Albums</string>
@@ -401,15 +401,15 @@
     <string name="about_project_opensource">Project &amp; Open Source</string>
     <string name="about_licenses">Open Source Licenses</string>
     <string name="about_licenses_sub">Attributions for third-party libraries and tools</string>
-    <string name="about_brand_footer">Photon Gallery • Free &amp; Open Source</string>
+    <string name="about_brand_footer">Sift Gallery • Free &amp; Open Source</string>
     <string name="update_status_checking">Checking for updates…</string>
     <string name="update_status_available">v%1$s available! Click to update</string>
     <string name="update_status_uptodate">Installed: v%1$s (Up to date)</string>
     <string name="update_status_downloaded">v%1$s downloaded. Ready to install</string>
     <string name="update_status_build">Installed: v%1$s (Build %2$d)</string>
     <string name="notification_channel_updates">App Updates</string>
-    <string name="notification_channel_updates_desc">Notifies when a new version of Photon Gallery is available</string>
-    <string name="notification_update_title">Photon Gallery %1$s Available</string>
+    <string name="notification_channel_updates_desc">Notifies when a new version of Sift Gallery is available</string>
+    <string name="notification_update_title">Sift Gallery %1$s Available</string>
     <string name="notification_update_body_named">%1$s • Tap to download and install</string>
     <string name="notification_update_body_version">Version %1$s is ready to download and install</string>
     <string name="notification_update_available">Update Available</string>
@@ -434,7 +434,7 @@
     <string name="setting_max_brightness_title">Maximize Fullscreen Brightness</string>
     <string name="setting_max_brightness_sub">Temporarily maximize screen brightness when viewing media in full screen</string>
     <string name="setting_use_system_font_title">Use System Font</string>
-    <string name="setting_use_system_font_sub">Use device default font instead of Photon\'s custom expressive typography</string>
+    <string name="setting_use_system_font_sub">Use device default font instead of Sift Gallery\'s custom expressive typography</string>
     <string name="setting_timeline_grid_title">Timeline Layout &amp; Grid</string>
     <string name="setting_feed_organization_title">Feed Organization</string>
     <string name="setting_tap_to_set">Tap to set</string>
@@ -611,7 +611,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="dialog_rebuild_text_index_title">Rebuild Text Index</string>
     <string name="dialog_rebuild_text_index_msg">This will wipe out all cached OCR text recognition entries and re-index text across all images in your gallery from scratch. Are you sure you want to proceed?</string>
     <string name="dialog_ocr_migration_title">Update Text Search Engine</string>
-    <string name="dialog_ocr_migration_msg">Photon Gallery replaced Google ML Kit with open-source PaddleOCR PP-OCRv5. Download ~20.4 MB once to continue indexing text in new photos. Your existing text search index is preserved.</string>
+    <string name="dialog_ocr_migration_msg">Sift Gallery replaced Google ML Kit with open-source PaddleOCR PP-OCRv5. Download ~20.4 MB once to continue indexing text in new photos. Your existing text search index is preserved.</string>
     <string name="dialog_ocr_migration_download">Download (20.4 MB)</string>
     <string name="dialog_ocr_migration_later">Not Now</string>
     <string name="dialog_privacy_notice_title">Privacy Notice</string>
@@ -760,7 +760,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="search_show_all_semantic">Show all semantic matches (%1$d)</string>
     <string name="toast_collage_saved">Collage saved to gallery!</string>
     <string name="toast_stitch_saved">Saved to gallery!</string>
-    <string name="toast_motion_saved">Motion video saved to Movies/Photon_Motion</string>
+    <string name="toast_motion_saved">Motion video saved to Movies/Sift_Motion</string>
     <string name="toast_motion_failed">Failed to export motion video</string>
     <string name="toast_no_app_open">No app available to open this file</string>
     <string name="toast_no_app_wallpaper">No app available to set wallpaper</string>
@@ -800,14 +800,14 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="action_open_external_editor">Open in external editor</string>
     <string name="video_trim_export_frame">Export frame</string>
     <string name="video_trim_save_copy">Save as Copy</string>
-    <string name="video_trim_save_copy_sub">Keep the original video and save the trimmed clip to Movies/Photon Gallery</string>
+    <string name="video_trim_save_copy_sub">Keep the original video and save the trimmed clip to Movies/Sift Gallery</string>
     <string name="video_trim_replace_original">Replace Original</string>
     <string name="video_trim_replace_original_sub">Overwrite the existing video file with the trimmed clip</string>
     <string name="video_trim_exporting">Trimming video…</string>
-    <string name="video_trim_saved_copy">Trimmed video saved to Movies/Photon Gallery</string>
+    <string name="video_trim_saved_copy">Trimmed video saved to Movies/Sift Gallery</string>
     <string name="video_trim_replaced">Original video replaced</string>
     <string name="video_trim_failed">Failed to trim video</string>
-    <string name="video_frame_saved">Frame saved to Pictures/Photon Gallery</string>
+    <string name="video_frame_saved">Frame saved to Pictures/Sift Gallery</string>
     <string name="video_frame_failed">Failed to export frame</string>
     <string name="video_trim_tab_trim">Trim</string>
     <string name="video_trim_tab_crop">Crop</string>
@@ -933,20 +933,20 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="setting_typography_title">Typography</string>
     <string name="setting_corner_radius_dp">%1$d dp</string>
     <string name="setting_default_startup_tab">Default Startup Tab</string>
-    <string name="setting_default_startup_tab_sub">Choose which tab opens first when launching Photon Gallery</string>
+    <string name="setting_default_startup_tab_sub">Choose which tab opens first when launching Sift Gallery</string>
     <string name="setting_media_viewer_playback_title">Media Viewer &amp; Playback</string>
     <string name="setting_backup_restore_title">Backup &amp; Restore</string>
     <string name="setting_backup_title">Backup Settings</string>
     <string name="setting_backup_sub">Export preferences, theme, and layout choices to a JSON file</string>
     <string name="setting_restore_title">Restore Settings</string>
-    <string name="setting_restore_sub">Import preferences from a saved Photon Gallery backup file</string>
+    <string name="setting_restore_sub">Import preferences from a saved Sift Gallery backup file</string>
     <string name="toast_backup_open_failed">Could not open destination file</string>
     <string name="toast_backup_success">Settings backed up successfully</string>
     <string name="toast_backup_failed">Failed to back up settings</string>
     <string name="toast_restore_read_failed">Could not read backup file</string>
     <string name="toast_restore_success">Restored %1$d settings</string>
     <string name="toast_restore_failed">Failed to restore settings</string>
-    <string name="privacy_dialog_body">Photon Gallery is built with a privacy-first approach.\n\n• All Smart Search, face detection, and OCR processing happens completely on your device.\n\n• No telemetry, usage statistics, tracking analytics, or personal data is collected or uploaded to any remote servers.\n\n• The application source code is fully open for anyone to inspect.</string>
+    <string name="privacy_dialog_body">Sift Gallery is built with a privacy-first approach.\n\n• All Smart Search, face detection, and OCR processing happens completely on your device.\n\n• No telemetry, usage statistics, tracking analytics, or personal data is collected or uploaded to any remote servers.\n\n• The application source code is fully open for anyone to inspect.</string>
     <string name="ai_privacy_banner_title" formatted="false">100% On-Device &amp; Open Source</string>
     <string name="ai_privacy_banner_desc">These AI models are open source and completely optional. You only need to download them once. All photo scanning, text recognition, and face clustering run entirely on your device—no images or personal data will ever be sent to any cloud or external server.</string>
     <string name="ai_indexing_scope_title">Indexing Scope</string>
@@ -1016,7 +1016,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="ai_smart_indexing_progress">Indexing photos with AI…</string>
     <string name="ai_smart_indexing_complete">AI indexing complete</string>
     <string name="applock_title">App Lock</string>
-    <string name="applock_sub">Require PIN or fingerprint to open Photon Gallery</string>
+    <string name="applock_sub">Require PIN or fingerprint to open Sift Gallery</string>
     <string name="applock_biometric_title">Biometric Unlock</string>
     <string name="applock_biometric_sub">Use fingerprint or face to unlock the app</string>
     <string name="applock_no_biometrics_toast">No biometrics enrolled on this device</string>
@@ -1091,7 +1091,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="ai_on_device_pill">On-device</string>
     <string name="ai_privacy_sheet_title">Everything stays on your phone</string>
     <string name="ai_privacy_sheet_sub">Open-source models · No cloud uploads</string>
-    <string name="ai_privacy_sheet_body">Models download once and run directly on your device. Your photos, videos, recognized text, and face clusters are stored privately in Photon and never sent anywhere.</string>
+    <string name="ai_privacy_sheet_body">Models download once and run directly on your device. Your photos, videos, recognized text, and face clusters are stored privately in Sift Gallery and never sent anywhere.</string>
     <string name="ai_privacy_sheet_storage_label">Storage used by models</string>
     <string name="ai_scope_folders_all">All camera folders</string>
     <string name="ai_scope_folders_skip_one">All camera folders · Skipping 1 hidden folder</string>
@@ -1154,7 +1154,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="ai_folders_delete_confirm">Delete</string>
     <string name="language_system_settings_link">System Language Settings ↗</string>
     <string name="toolbar_tools_count">%1$d/6 tools</string>
-    <string name="applock_locked_title">Photon Gallery Locked</string>
+    <string name="applock_locked_title">Sift Gallery Locked</string>
     <string name="applock_lockout_wait">Too many attempts. Try again in %1$ds</string>
     <string name="applock_prompt_pin_biometric">Enter your 4-digit PIN or tap fingerprint</string>
     <string name="applock_prompt_pin_only">Enter your 4-digit PIN to unlock</string>
@@ -1166,7 +1166,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="applock_create_title">Create App Lock PIN</string>
     <string name="applock_confirm_pin_title">Confirm Your PIN</string>
     <string name="applock_verify_current_sub">Enter your current 4-digit App Lock PIN</string>
-    <string name="applock_choose_new_sub">Choose a 4-digit PIN to protect Photon Gallery</string>
+    <string name="applock_choose_new_sub">Choose a 4-digit PIN to protect Sift Gallery</string>
     <string name="applock_reenter_sub">Re-enter your 4-digit PIN to confirm</string>
     <string name="applock_step_1">Step 1 of 2: Enter PIN</string>
     <string name="applock_step_2">Step 2 of 2: Confirm PIN</string>
@@ -1183,7 +1183,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="update_dialog_ready_sub">Download complete. Tap below to launch installer.</string>
     <string name="update_dialog_install_now">Install Now</string>
     <string name="update_dialog_uptodate_title">You\'re Up to Date!</string>
-    <string name="update_dialog_uptodate_sub">Photon Gallery %1$s is currently the newest version available.</string>
+    <string name="update_dialog_uptodate_sub">Sift Gallery %1$s is currently the newest version available.</string>
     <string name="update_dialog_ok">OK</string>
     <string name="update_dialog_error_title">Update Check Failed</string>
     <string name="update_dialog_dismiss">Dismiss</string>
@@ -1580,7 +1580,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="vault_enter_pin_dialog_msg">Enter your 4-digit Private Space PIN to continue.</string>
     <string name="vault_4_digit_pin_label">4-digit PIN</string>
     <string name="vault_persist_banner_title">Survive Clear Data &amp; Reinstalls</string>
-    <string name="vault_persist_banner_desc">Grant All Files Access so encrypted Private Space items are backed up to .PhotonPrivateSpace.</string>
+    <string name="vault_persist_banner_desc">Grant All Files Access so encrypted Private Space items are backed up to .SiftPrivateSpace.</string>
     <string name="cleaner_tab_all">All</string>
     <string name="cleaner_tab_similar">Similar</string>
     <string name="cleaner_tab_exact">Exact</string>
@@ -1704,7 +1704,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="people_model_required_sub" formatted="false">Face clustering runs 100% on-device for total privacy, but requires downloading the face recognition model (~13 MB).</string>
     <string name="people_download_in_settings">Download in Settings</string>
     <string name="people_empty_title">No people recognized yet</string>
-    <string name="people_empty_sub">Photon Gallery clusters faces automatically in the background when charging. Only people appearing in at least 3 photos are grouped here to eliminate clutter.</string>
+    <string name="people_empty_sub">Sift Gallery clusters faces automatically in the background when charging. Only people appearing in at least 3 photos are grouped here to eliminate clutter.</string>
     <string name="people_add_name">Add name</string>
     <string name="people_rename">Rename</string>
     <string name="people_filter_sheet_title">Minimum photos</string>
@@ -1731,7 +1731,7 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="toast_lens_not_installed">Google Lens is not installed</string>
     <string name="toast_print_unavailable">Print service unavailable</string>
     <string name="print_render_failed">Failed to render photo for print</string>
-    <string name="print_job_default_name">Photon Photo</string>
+    <string name="print_job_default_name">Sift Photo</string>
     <string name="cd_play">Play</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_mute">Mute</string>
@@ -2213,4 +2213,61 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="viewer_cutout_sheet_downloading">Downloading model…</string>
     <string name="section_utilities_spaces">Utilities</string>
     <string name="section_tools">Tools</string>
+
+    <!-- Sift: adult and suggestive content finder -->
+    <string name="sift_title">Sift</string>
+    <string name="sift_subtitle">Find adult and suggestive content</string>
+    <string name="sift_tool_sub">Adult content</string>
+    <string name="sift_intro">Sift looks at your photos and videos and finds the adult and the suggestive ones. Everything happens on this phone; nothing is uploaded. It can be wrong in both directions, so look before you delete.</string>
+    <string name="sift_not_supported">Sift needs a 64-bit phone. This one cannot run the model.</string>
+    <string name="sift_model_needed">Sift uses the Smart Search model. It is downloaded once (about 400 MB) and then works offline.</string>
+    <string name="sift_model_download">Download the model</string>
+    <string name="sift_model_downloading">Downloading the model… %1$d%%</string>
+    <string name="sift_scan">Scan my library</string>
+    <string name="sift_scan_new">Scan new items</string>
+    <string name="sift_scan_again">Scan everything again</string>
+    <string name="sift_scan_starting">Getting ready…</string>
+    <string name="sift_scanning">Checking %1$d of %2$d</string>
+    <string name="sift_stop">Stop</string>
+    <string name="sift_checked">%1$d items checked</string>
+    <string name="sift_never_scanned">Not scanned yet</string>
+    <string name="sift_scan_failed">The last scan stopped with an error. Try again.</string>
+    <string name="sift_sensitivity">How careful</string>
+    <string name="sift_sensitivity_sub">Strict flags more, with more mistakes. Relaxed flags only what it is sure about.</string>
+    <string name="sift_relaxed">Relaxed</string>
+    <string name="sift_balanced">Balanced</string>
+    <string name="sift_strict">Strict</string>
+    <string name="sift_found">Found, not sorted yet</string>
+    <string name="sift_explicit">Explicit</string>
+    <string name="sift_explicit_sub">Nudity and sexual acts</string>
+    <string name="sift_suggestive">Suggestive</string>
+    <string name="sift_suggestive_sub">Lingerie, swimwear, revealing poses</string>
+    <string name="sift_items">%1$d items</string>
+    <string name="sift_review">Review</string>
+    <string name="sift_move_to_folder">Move to folder</string>
+    <string name="sift_move_all">Move all to folder</string>
+    <string name="sift_not_this">Not this</string>
+    <string name="sift_not_this_count">Not this (%1$d)</string>
+    <string name="sift_review_hint">Pictures are blurred. Tap the eye to see them. Tap the ones Sift got wrong, then “Not this”.</string>
+    <string name="sift_nothing_here">Nothing left here</string>
+    <string name="sift_show_pictures">Show pictures</string>
+    <string name="sift_blur_pictures">Blur pictures</string>
+    <string name="sift_folders">Folders</string>
+    <string name="sift_folder_empty">Empty</string>
+    <string name="sift_folder_info">%1$d items · %2$s</string>
+    <string name="sift_delete_folder">Delete</string>
+    <string name="sift_hide">Hide these folders from the timeline</string>
+    <string name="sift_hide_sub">They stay under Albums but no longer show among your other photos.</string>
+    <string name="sift_footnote">Sift only labels. Moving and deleting happen when you tap, never by themselves.</string>
+    <string name="sift_move_confirm_title">Move %1$d items?</string>
+    <string name="sift_move_confirm_text">They go into the album “%1$s” in your Pictures folder. You can move them back from there.</string>
+    <string name="sift_move_confirm_yes">Move</string>
+    <string name="sift_delete_confirm_title">Delete “%1$s”?</string>
+    <string name="sift_delete_confirm_text">All %1$d items in this folder are deleted for good. They do not go to the trash and cannot be brought back.</string>
+    <string name="sift_delete_confirm_yes">Delete for good</string>
+    <string name="about_fork_notice">Unofficial fork of Photon Gallery by Bn5prS</string>
+    <string name="about_fork_notice_long">Sift Gallery is an unofficial fork. It is not made or endorsed by the Photon Gallery project. The gallery itself is the work of Bn5prS; Sift adds the adult-content finder.</string>
+    <string name="about_sift_repo">Sift Gallery source code</string>
+    <string name="about_sift_repo_sub">github.com/joeythecoffeeguy/SiftGallery</string>
+    <string name="about_original_project">The original: Photon Gallery</string>
 </resources>

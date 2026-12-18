@@ -53,7 +53,7 @@ object PhotoPrintHelper {
                     return
                 }
                 printAttributes = newAttributes
-                val info = PrintDocumentInfo.Builder(jobName.ifBlank { "Photon_Photo" })
+                val info = PrintDocumentInfo.Builder(jobName.ifBlank { "Sift_Photo" })
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_PHOTO)
                     .setPageCount(1)
                     .build()

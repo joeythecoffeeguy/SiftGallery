@@ -40,8 +40,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > photon-gallery.jks
-            echo "storeFile=../photon-gallery.jks" > key.properties
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > sift-gallery.jks
+            echo "storeFile=../sift-gallery.jks" > key.properties
             echo "storePassword=$KEYSTORE_PASSWORD" >> key.properties
             echo "keyAlias=$KEY_ALIAS" >> key.properties
             echo "keyPassword=$KEY_PASSWORD" >> key.properties

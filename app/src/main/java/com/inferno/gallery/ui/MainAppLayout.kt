@@ -1228,7 +1228,7 @@ fun MainAppLayout(
                 route = "collections",
                 enterTransition = {
                     val from = initialState.destination.route
-                    if (from in listOf("places_list", "photo_map", "duplicate_cleaner", "people_list", "people") ||
+                    if (from in listOf("places_list", "photo_map", "duplicate_cleaner", "sift", "people_list", "people") ||
                         from?.startsWith("person") == true ||
                         from?.startsWith("album/") == true
                     ) {
@@ -1239,7 +1239,7 @@ fun MainAppLayout(
                 },
                 exitTransition = {
                     val to = targetState.destination.route
-                    if (to in listOf("places_list", "photo_map", "duplicate_cleaner", "people_list", "people") ||
+                    if (to in listOf("places_list", "photo_map", "duplicate_cleaner", "sift", "people_list", "people") ||
                         to?.startsWith("person") == true ||
                         to?.startsWith("album/") == true
                     ) {
@@ -1250,7 +1250,7 @@ fun MainAppLayout(
                 },
                 popEnterTransition = {
                     val from = initialState.destination.route
-                    if (from in listOf("places_list", "photo_map", "duplicate_cleaner", "people_list", "people") ||
+                    if (from in listOf("places_list", "photo_map", "duplicate_cleaner", "sift", "people_list", "people") ||
                         from?.startsWith("person") == true ||
                         from?.startsWith("album/") == true
                     ) {
@@ -1261,7 +1261,7 @@ fun MainAppLayout(
                 },
                 popExitTransition = {
                     val to = targetState.destination.route
-                    if (to in listOf("places_list", "photo_map", "duplicate_cleaner", "people_list", "people") ||
+                    if (to in listOf("places_list", "photo_map", "duplicate_cleaner", "sift", "people_list", "people") ||
                         to?.startsWith("person") == true ||
                         to?.startsWith("album/") == true
                     ) {
@@ -1285,6 +1285,7 @@ fun MainAppLayout(
                     onPersonClick = { personId -> nestedNavController.navigate("person_detail/$personId") },
                     onNavigateToVault = onNavigateToVault,
                     onNavigateToDuplicateCleaner = { nestedNavController.navigate("duplicate_cleaner") },
+                    onNavigateToSift = { nestedNavController.navigate("sift") },
                     onNavigateToPhotoMap = { nestedNavController.navigate("photo_map") },
                     onNavigateToPlacesList = { nestedNavController.navigate("places_list") },
                     onNavigateToPeople = { nestedNavController.navigate("people_list") },
@@ -1333,6 +1334,25 @@ fun MainAppLayout(
                 }
             ) {
                 DuplicateCleanerScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { nestedNavController.popBackStackSafely() }
+                )
+            }
+
+            composable(
+                route = "sift",
+                enterTransition = {
+                    if (initialState.destination.route == "collections") collectionsSubScreenEnterTransition()
+                    else subScreenEnterTransition()
+                },
+                exitTransition = { subScreenExitTransition() },
+                popEnterTransition = { subScreenPopEnterTransition() },
+                popExitTransition = {
+                    if (targetState.destination.route == "collections") collectionsSubScreenPopExitTransition()
+                    else subScreenPopExitTransition()
+                }
+            ) {
+                SiftScreen(
                     viewModel = viewModel,
                     onNavigateBack = { nestedNavController.popBackStackSafely() }
                 )

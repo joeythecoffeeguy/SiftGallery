@@ -23,7 +23,7 @@ data class UpdateInfo(
 )
 
 object UpdateChecker {
-    private const val GITHUB_RELEASES_URL = "https://api.github.com/repos/Bn5prS/Photon_Gallery/releases?per_page=5"
+    private const val GITHUB_RELEASES_URL = "https://api.github.com/repos/joeythecoffeeguy/SiftGallery/releases?per_page=5"
     private const val TAG = "UpdateChecker"
 
     private val client = OkHttpClient.Builder()
@@ -36,7 +36,7 @@ object UpdateChecker {
             val request = Request.Builder()
                 .url(GITHUB_RELEASES_URL)
                 .header("Accept", "application/vnd.github.v3+json")
-                .header("User-Agent", "PhotonGallery-App")
+                .header("User-Agent", "SiftGallery-App")
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -53,7 +53,7 @@ object UpdateChecker {
                             downloadUrl = null,
                             apkFileName = null,
                             apkSizeBytes = 0L,
-                            releasePageUrl = "https://github.com/Bn5prS/Photon_Gallery/releases"
+                            releasePageUrl = "https://github.com/joeythecoffeeguy/SiftGallery/releases"
                         )
                     }
                     return@withContext null
@@ -95,14 +95,14 @@ object UpdateChecker {
                         downloadUrl = null,
                         apkFileName = null,
                         apkSizeBytes = 0L,
-                        releasePageUrl = "https://github.com/Bn5prS/Photon_Gallery/releases"
+                        releasePageUrl = "https://github.com/joeythecoffeeguy/SiftGallery/releases"
                     )
                 }
 
                 val tagName = releaseJson.optString("tag_name", "").trim()
                 val releaseTitle = releaseJson.optString("name", tagName).ifBlank { tagName }
                 val changelog = releaseJson.optString("body", "").trim()
-                val htmlUrl = releaseJson.optString("html_url", "https://github.com/Bn5prS/Photon_Gallery/releases")
+                val htmlUrl = releaseJson.optString("html_url", "https://github.com/joeythecoffeeguy/SiftGallery/releases")
 
                 val latestCleanVersion = cleanVersionString(tagName)
                 val currentCleanVersion = cleanVersionString(currentVersion)

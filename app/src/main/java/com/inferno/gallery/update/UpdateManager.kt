@@ -119,7 +119,7 @@ object UpdateManager {
         downloadJob = scope.launch(Dispatchers.IO) {
             try {
                 val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-                val targetFileName = info.apkFileName ?: "PhotonGallery-${info.latestVersion}.apk"
+                val targetFileName = info.apkFileName ?: "SiftGallery-${info.latestVersion}.apk"
                 val apkFile = File(updatesDir, targetFileName)
 
                 // If already downloaded and valid, skip download
@@ -135,7 +135,7 @@ object UpdateManager {
 
                 val request = Request.Builder()
                     .url(downloadUrl)
-                    .header("User-Agent", "PhotonGallery-App")
+                    .header("User-Agent", "SiftGallery-App")
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->

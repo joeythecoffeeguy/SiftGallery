@@ -248,7 +248,7 @@ object ExifStripperHelper {
                 }
             } catch (_: Exception) {}
         }
-        return Environment.DIRECTORY_PICTURES + "/Photon"
+        return Environment.DIRECTORY_PICTURES + "/Sift Gallery"
     }
 }
 

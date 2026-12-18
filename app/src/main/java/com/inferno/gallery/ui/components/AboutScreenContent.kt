@@ -122,7 +122,7 @@ fun AboutScreenContent(
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.ic_launcher_monochrome),
-                                contentDescription = "Photon Gallery Logo",
+                                contentDescription = "Sift Gallery Logo",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier
                                     .size(88.dp)
@@ -134,10 +134,20 @@ fun AboutScreenContent(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Photon Gallery",
+                        text = "Sift Gallery",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Required by the original project's licence terms: say plainly that this is
+                    // an unofficial fork and credit the original.
+                    Text(
+                        text = stringResource(R.string.about_fork_notice),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -381,12 +391,23 @@ fun AboutScreenContent(
             items = listOf<@Composable () -> Unit>(
                 {
                     ClickableSettingItem(
-                        title = stringResource(R.string.setting_github_repo),
-                        subtitle = stringResource(R.string.setting_github_repo_sub),
+                        title = stringResource(R.string.about_original_project),
+                        subtitle = stringResource(R.string.about_fork_notice_long),
                         icon = ImageVector.vectorResource(R.drawable.ic_ms_code),
                         onClick = {
                             haptic.tick()
                             uriHandler.openUri("https://github.com/Bn5prS/Photon_Gallery")
+                        }
+                    )
+                },
+                {
+                    ClickableSettingItem(
+                        title = stringResource(R.string.about_sift_repo),
+                        subtitle = stringResource(R.string.about_sift_repo_sub),
+                        icon = ImageVector.vectorResource(R.drawable.ic_ms_code),
+                        onClick = {
+                            haptic.tick()
+                            uriHandler.openUri("https://github.com/joeythecoffeeguy/SiftGallery")
                         }
                     )
                 },
@@ -397,7 +418,7 @@ fun AboutScreenContent(
                         icon = ImageVector.vectorResource(R.drawable.ic_ms_bug_report),
                         onClick = {
                             haptic.tick()
-                            uriHandler.openUri("https://github.com/Bn5prS/Photon_Gallery/issues")
+                            uriHandler.openUri("https://github.com/joeythecoffeeguy/SiftGallery/issues")
                         }
                     )
                 },

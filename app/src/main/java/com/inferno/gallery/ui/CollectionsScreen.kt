@@ -117,6 +117,7 @@ fun CollectionsScreen(
     onPersonClick: (String) -> Unit = {},
     onNavigateToVault: () -> Unit = {},
     onNavigateToDuplicateCleaner: () -> Unit = {},
+    onNavigateToSift: () -> Unit = {},
     onNavigateToPhotoMap: () -> Unit = {},
     onNavigateToPlacesList: () -> Unit = {},
     onNavigateToPeople: () -> Unit = {},
@@ -626,6 +627,8 @@ fun CollectionsScreen(
                 val stitchTitle = stringResource(R.string.action_stitch)
                 val editorTitle = stringResource(R.string.action_edit)
                 val cleanUpTitle = stringResource(R.string.utility_clean_up)
+                val siftTitle = stringResource(R.string.sift_title)
+                val siftSub = stringResource(R.string.sift_tool_sub)
                 val layoutsSub = stringResource(R.string.tool_sub_layouts)
                 val mergeSub = stringResource(R.string.tool_sub_merge)
                 val adjustSub = stringResource(R.string.tool_sub_adjust)
@@ -644,7 +647,7 @@ fun CollectionsScreen(
 
                 val tools = remember(
                     collageTitle, stitchTitle, editorTitle, cleanUpTitle,
-                    layoutsSub, mergeSub, adjustSub, cleanUpSubtitle
+                    layoutsSub, mergeSub, adjustSub, cleanUpSubtitle, siftTitle, siftSub
                 ) {
                     listOf(
                         UtilityItem(
@@ -682,6 +685,12 @@ fun CollectionsScreen(
                             iconRes = R.drawable.ic_ms_cleaning_services,
                             subtitle = cleanUpSubtitle,
                             onClick = onNavigateToDuplicateCleaner
+                        ),
+                        UtilityItem(
+                            title = siftTitle,
+                            iconRes = R.drawable.ic_ms_shield,
+                            subtitle = siftSub,
+                            onClick = onNavigateToSift
                         )
                     )
                 }
@@ -731,9 +740,9 @@ private fun CollectionsSegmentedUtilityGrid(
                     val innerRadius = 8.dp
                     val tileShape = RoundedCornerShape(
                         topStart = if (isFirstRow && colIndex == 0) outerRadius else innerRadius,
-                        topEnd = if (isFirstRow && colIndex == 1) outerRadius else innerRadius,
+                        topEnd = if (isFirstRow && colIndex == rowItems.lastIndex) outerRadius else innerRadius,
                         bottomStart = if (isLastRow && colIndex == 0) outerRadius else innerRadius,
-                        bottomEnd = if (isLastRow && colIndex == 1) outerRadius else innerRadius
+                        bottomEnd = if (isLastRow && colIndex == rowItems.lastIndex) outerRadius else innerRadius
                     )
                     val tileInteraction = remember { MutableInteractionSource() }
                     Surface(
