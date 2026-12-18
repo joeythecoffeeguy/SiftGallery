@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="120" alt="Sift Gallery icon"></p>
+<p align="center"><img src="art/icon.png" width="120" alt="Sift Gallery icon"></p>
 
 # Sift Gallery
 
