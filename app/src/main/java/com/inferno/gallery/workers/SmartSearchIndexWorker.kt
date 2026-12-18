@@ -1,0 +1,522 @@
+package com.inferno.gallery.workers
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
+import android.os.Build
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.inferno.gallery.R
+import com.inferno.gallery.data.ai.SmartSearchEngine
+import com.inferno.gallery.data.db.DatabaseProvider
+import com.inferno.gallery.data.decoder.RawImageHelper
+import com.inferno.gallery.data.db.MediaEmbeddingEntity
+import com.inferno.gallery.data.db.MediaEmbeddingStatusEntity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
+
+class SmartSearchIndexWorker(
+    appContext: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(appContext, workerParams) {
+
+    companion object {
+        private const val TAG = "SmartSearchIndexWorker"
+        private const val NOTIFICATION_ID = 66
+        private const val CHANNEL_ID = "smart_search_indexing_channel"
+        private const val DNG_PREVIEW_DIM = 320 // Enough for the 256px vision model
+        private const val LOAD_CHANNEL_CAPACITY = 4
+        private const val EMBED_CHANNEL_CAPACITY = 4
+
+        internal fun classifyDecodeThrowable(error: Throwable): String = when (error) {
+            is FileNotFoundException -> MediaEmbeddingEntity.STATUS_FAILED_PERMANENT
+            is SecurityException -> MediaEmbeddingEntity.STATUS_FAILED_TRANSIENT
+            is IOException -> MediaEmbeddingEntity.STATUS_FAILED_TRANSIENT
+            is OutOfMemoryError -> MediaEmbeddingEntity.STATUS_FAILED_TRANSIENT
+            else -> MediaEmbeddingEntity.STATUS_FAILED_TRANSIENT
+        }
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        createForegroundInfo(applicationContext.getString(R.string.worker_smart_preparing))
+
+    private fun createForegroundInfo(progress: String): ForegroundInfo {
+        val context = applicationContext
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            context.getString(R.string.worker_smart_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply { description = context.getString(R.string.worker_smart_channel_desc) }
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .createNotificationChannel(channel)
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setContentTitle(context.getString(R.string.worker_smart_channel_name))
+            .setContentText(progress)
+            .setSmallIcon(android.R.drawable.ic_menu_gallery)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+
+        return ForegroundInfo(
+            NOTIFICATION_ID,
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        )
+    }
+
+    private suspend fun safeSetForeground(progress: String) {
+        // Disabled: do not show image processing progress in notifications per user request
+    }
+
+    private data class LoadedImage(
+        val mediaId: Long,
+        val bitmap: Bitmap,
+        val name: String,
+        val dateModified: Long,
+        val size: Long
+    )
+
+    private data class EmbeddedImage(
+        val mediaId: Long,
+        val embedding: FloatArray,
+        val name: String,
+        val dateModified: Long,
+        val size: Long
+    )
+
+    private fun openInputStream(context: Context, filePath: String, uriString: String): InputStream {
+        try {
+            val input = context.contentResolver.openInputStream(Uri.parse(uriString))
+            if (input != null) return input
+        } catch (e: SecurityException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(TAG, "ContentResolver failed to open Uri $uriString: ${e.message}")
+        }
+
+        val file = java.io.File(filePath)
+        if (!file.exists() || !file.canRead()) {
+            throw java.io.FileNotFoundException("File does not exist or cannot be read: $filePath")
+        }
+        return file.inputStream()
+    }
+
+    private fun readExifOrientation(context: Context, filePath: String, uriString: String): Int {
+        return try {
+            openInputStream(context, filePath, uriString).use { input ->
+                ExifInterface(input).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }
+        } catch (e: Exception) {
+            Log.d(TAG, "Unable to read EXIF orientation for $uriString: ${e.message}")
+            ExifInterface.ORIENTATION_NORMAL
+        }
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+
+        return try {
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            if (rotated != bitmap) bitmap.recycle()
+            rotated
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w(TAG, "Failed to apply EXIF orientation: ${e.message}")
+            bitmap
+        }
+    }
+
+    private fun decodeDownsampledBitmap(context: Context, filePath: String, uriString: String): Bitmap? {
+        val uri = Uri.parse(uriString)
+        if (RawImageHelper.isDngMedia(context, filePath, uri)) {
+            return RawImageHelper.decodeDngBitmap(context, uri, DNG_PREVIEW_DIM)
+        }
+        val orientation = readExifOrientation(context, filePath, uriString)
+        val options = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        openInputStream(context, filePath, uriString).use { input ->
+            BitmapFactory.decodeStream(input, null, options)
+        }
+
+        if (options.outWidth <= 0 || options.outHeight <= 0) {
+            return null
+        }
+
+        var sampleSize = 1
+        val halfHeight = options.outHeight / 2
+        val halfWidth = options.outWidth / 2
+        while (halfHeight / sampleSize >= 256 && halfWidth / sampleSize >= 256) {
+            sampleSize *= 2
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = openInputStream(context, filePath, uriString).use { input ->
+            BitmapFactory.decodeStream(input, null, decodeOptions)
+        }
+        return decoded?.let { applyExifOrientation(it, orientation) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override suspend fun doWork(): Result {
+        try {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        } catch (_: Throwable) {}
+        (applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(NOTIFICATION_ID)
+        com.inferno.gallery.data.IndexingProgressManager.updateClipProgress(
+            isIndexing = true,
+            progress = 0,
+            total = 0,
+            currentImageName = applicationContext.getString(R.string.worker_ocr_initializing)
+        )
+        val searchEngine = SmartSearchEngine.getInstance(applicationContext)
+        var visionModelAcquired = false
+        try {
+            if (!searchEngine.isModelDownloaded()) {
+                Log.e(TAG, "Models not downloaded. Cannot index.")
+                return Result.failure()
+            }
+
+            safeSetForeground(applicationContext.getString(R.string.worker_smart_loading_model))
+            searchEngine.acquireVisionModel()
+            visionModelAcquired = true
+
+            val db = DatabaseProvider.getDatabase(applicationContext)
+
+            // Clean up any zero-vector embeddings in paged cursor chunks so large libraries don't OOM
+            withContext(Dispatchers.IO) {
+                val zeroIds = mutableListOf<Long>()
+                val converter = com.inferno.gallery.data.db.EmbeddingConverter()
+                val rawDb = db.openHelper.readableDatabase
+                var lastMediaId = Long.MIN_VALUE
+                while (true) {
+                    var rowCount = 0
+                    rawDb.query(
+                        "SELECT mediaId, embedding FROM media_embeddings WHERE mediaId > ? ORDER BY mediaId ASC LIMIT 500",
+                        arrayOf(lastMediaId.toString())
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) {
+                            rowCount++
+                            val id = cursor.getLong(0)
+                            lastMediaId = id
+                            val blob = cursor.getBlob(1)
+                            val vec = converter.toFloatArray(blob)
+                            if (vec == null || vec.isEmpty() || vec.all { it == 0f }) {
+                                zeroIds.add(id)
+                            }
+                        }
+                    }
+                    if (rowCount < 500) break
+                }
+                if (zeroIds.isNotEmpty()) {
+                    Log.d(TAG, "Cleaning up ${zeroIds.size} zero-vector embeddings from DB...")
+                    db.embeddingDao().deleteEmbeddingsByMediaIdsChunked(zeroIds)
+                }
+            }
+
+            val (aiConfig, galleryExcluded) = com.inferno.gallery.data.ai.AiIndexingSupport.loadScope(applicationContext)
+            val unindexedIds = withContext(Dispatchers.IO) {
+                com.inferno.gallery.data.ai.AiIndexingSupport.getEligibleUnindexedSmartIds(db, aiConfig, galleryExcluded)
+            }
+
+            if (unindexedIds.isEmpty()) {
+                Log.d(TAG, "No unindexed images found in eligible folders.")
+                return Result.success()
+            }
+
+            val totalCount = withContext(Dispatchers.IO) {
+                com.inferno.gallery.data.ai.AiIndexingSupport.getEligibleTotalCount(
+                    db,
+                    com.inferno.gallery.data.ai.AiIndexingFeature.SMART_SEARCH,
+                    aiConfig,
+                    galleryExcluded
+                ).coerceAtLeast(unindexedIds.size)
+            }
+            val alreadyIndexed = (totalCount - unindexedIds.size).coerceAtLeast(0)
+            var processedCount = 0
+
+            Log.d(TAG, "Smart Search indexing started. Unindexed: ${unindexedIds.size}, total: $totalCount")
+
+            com.inferno.gallery.data.IndexingProgressManager.updateClipProgress(
+                isIndexing = true,
+                progress = alreadyIndexed,
+                total = totalCount,
+                currentImageName = applicationContext.getString(R.string.worker_ocr_starting)
+            )
+
+            setProgress(workDataOf(
+                "progress" to alreadyIndexed,
+                "total" to totalCount,
+                "current_image" to ""
+            ))
+
+            val loadChannel = Channel<LoadedImage>(LOAD_CHANNEL_CAPACITY)
+            val embedChannel = Channel<EmbeddedImage>(EMBED_CHANNEL_CAPACITY)
+
+            // Limited parallelism dispatcher for AI execution (isolated CPU thread context)
+            val aiDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+            val requireCharging = inputData.getBoolean(
+                com.inferno.gallery.workers.utils.AiWorkerCoordinator.KEY_REQUIRE_CHARGING,
+                false
+            )
+            val thermalYielded = java.util.concurrent.atomic.AtomicBoolean(false)
+            var lastProgressUpdateMs = 0L
+
+            com.inferno.gallery.workers.utils.AiWorkerCoordinator.withInferenceLock {
+            val pacer = com.inferno.gallery.workers.utils.ScanThermalPacer(
+                context = applicationContext,
+                workerTag = "SmartSearch",
+                requireCharging = requireCharging
+            )
+            if (!pacer.checkCanContinue { isStopped }) {
+                thermalYielded.set(true)
+                return@withInferenceLock
+            }
+
+            coroutineScope {
+                // 1. Loading Stage (IO thread)
+                launch(Dispatchers.IO) {
+                    for (mediaId in unindexedIds) {
+                        if (isStopped || thermalYielded.get()) break
+                        var entity: com.inferno.gallery.data.db.CoreMediaEntity? = null
+                        try {
+                            entity = db.mediaDao().getMediaById(mediaId)
+                            if (entity == null || !aiConfig.isBucketEligible(
+                                    com.inferno.gallery.data.ai.AiIndexingFeature.SMART_SEARCH,
+                                    entity.bucketName,
+                                    galleryExcluded
+                                )
+                            ) {
+                                // Deleted or excluded, skip
+                                continue
+                            }
+                            val bitmap = decodeDownsampledBitmap(applicationContext, entity.filePath, entity.uriString)
+                            if (bitmap != null) {
+                                loadChannel.send(
+                                    LoadedImage(
+                                        mediaId = mediaId,
+                                        bitmap = bitmap,
+                                        name = entity.name,
+                                        dateModified = entity.dateModified,
+                                        size = entity.size
+                                    )
+                                )
+                            } else {
+                                // Invalid file format / corrupt image, insert zero-vector to avoid retrying endlessly
+                                Log.w(TAG, "Bitmap decoding returned null for ${entity.name}. Marking with zero vector.")
+                                db.embeddingStatusDao().upsertStatus(
+                                    MediaEmbeddingStatusEntity(
+                                        mediaId = mediaId,
+                                        status = MediaEmbeddingEntity.STATUS_FAILED_PERMANENT,
+                                        dateModified = entity.dateModified,
+                                        size = entity.size,
+                                        updatedAt = System.currentTimeMillis()
+                                    )
+                                )
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            val status = classifyDecodeThrowable(e)
+                            Log.e(TAG, "Failed loading $mediaId (${e.javaClass.simpleName}: ${e.message}). Marking $status.")
+                            val fallback = entity
+                            if (fallback != null) {
+                                db.embeddingStatusDao().upsertStatus(
+                                    MediaEmbeddingStatusEntity(
+                                        mediaId = mediaId,
+                                        status = status,
+                                        dateModified = fallback.dateModified,
+                                        size = fallback.size,
+                                        updatedAt = System.currentTimeMillis()
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    loadChannel.close()
+                }
+
+                // 2. Inference Stage (Isolated CPU/GPU thread)
+                launch(aiDispatcher) {
+                    try {
+                        for (loaded in loadChannel) {
+                            if (isStopped || thermalYielded.get()) {
+                                loaded.bitmap.recycle()
+                                break
+                            }
+                            try {
+                                val embedding = searchEngine.encodeImage(loaded.bitmap)
+                                embedChannel.send(
+                                    EmbeddedImage(
+                                        mediaId = loaded.mediaId,
+                                        embedding = embedding,
+                                        name = loaded.name,
+                                        dateModified = loaded.dateModified,
+                                        size = loaded.size
+                                    )
+                                )
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.e(TAG, "Stage2 embedding failed for ${loaded.name}: ${e.message}")
+                            } finally {
+                                if (!loaded.bitmap.isRecycled) {
+                                    loaded.bitmap.recycle()
+                                }
+                            }
+                            if (!pacer.recordItemAndThrottle { isStopped }) {
+                                thermalYielded.set(true)
+                                break
+                            }
+                        }
+                    } finally {
+                        while (true) {
+                            val remaining = loadChannel.tryReceive().getOrNull() ?: break
+                            if (!remaining.bitmap.isRecycled) remaining.bitmap.recycle()
+                        }
+                        embedChannel.close()
+                    }
+                }
+
+                // 3. Database Writing Stage (IO thread)
+                launch(Dispatchers.IO) {
+                    for (embedded in embedChannel) {
+                        if (isStopped) break
+                        try {
+                            db.embeddingDao().insertEmbedding(
+                                MediaEmbeddingEntity(
+                                    mediaId = embedded.mediaId,
+                                    embedding = embedded.embedding,
+                                    dateModified = embedded.dateModified,
+                                    size = embedded.size
+                                )
+                            )
+                            db.embeddingStatusDao().deleteStatus(embedded.mediaId)
+                            processedCount++
+
+                            val sample = embedded.embedding.take(5).joinToString(", ")
+                            val nonZero = embedded.embedding.count { it != 0f }
+                            Log.d(TAG, "Inserted embedding for ${embedded.name} (ID: ${embedded.mediaId}). Size: ${embedded.embedding.size}, Non-Zero count: $nonZero, Sample: [$sample]")
+
+                            val current = alreadyIndexed + processedCount
+                            com.inferno.gallery.data.IndexingProgressManager.updateClipProgress(
+                                isIndexing = true,
+                                progress = current,
+                                total = totalCount,
+                                currentImageName = embedded.name
+                            )
+                            val nowMs = android.os.SystemClock.elapsedRealtime()
+                            if (processedCount == unindexedIds.size || nowMs - lastProgressUpdateMs >= 1500L) {
+                                lastProgressUpdateMs = nowMs
+                                setProgress(workDataOf(
+                                    "progress" to current,
+                                    "total" to totalCount,
+                                    "current_image" to embedded.name
+                                ))
+                            }
+                            safeSetForeground(
+                                applicationContext.getString(
+                                    R.string.worker_smart_images_scanned,
+                                    current,
+                                    totalCount
+                                )
+                            )
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Stage3 db insert failed for media ID ${embedded.mediaId}: ${e.message}")
+                        }
+                    }
+                }
+            }
+            }
+
+            Log.d(TAG, "Smart Search indexing complete. Indexed $processedCount images.")
+            return if (isStopped || thermalYielded.get()) Result.retry() else Result.success()
+
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.e(TAG, "SmartSearchIndexWorker failed fatally: ${e.message}", e)
+            return Result.retry()
+        } finally {
+            withContext(NonCancellable) {
+                if (visionModelAcquired) {
+                    searchEngine.releaseVisionModel()
+                }
+                val db = DatabaseProvider.getDatabase(applicationContext)
+                val scope = runCatching {
+                    com.inferno.gallery.data.ai.AiIndexingSupport.loadScope(applicationContext)
+                }.getOrNull()
+                val total = if (scope != null) {
+                    runCatching {
+                        com.inferno.gallery.data.ai.AiIndexingSupport.getEligibleTotalCount(
+                            db,
+                            com.inferno.gallery.data.ai.AiIndexingFeature.SMART_SEARCH,
+                            scope.first,
+                            scope.second
+                        )
+                    }.getOrDefault(0)
+                } else 0
+                val unindexed = if (scope != null) {
+                    runCatching {
+                        com.inferno.gallery.data.ai.AiIndexingSupport.getEligibleUnindexedSmartCount(
+                            db,
+                            scope.first,
+                            scope.second
+                        )
+                    }.getOrDefault(0)
+                } else 0
+                com.inferno.gallery.data.IndexingProgressManager.updateClipProgress(
+                    isIndexing = false,
+                    progress = (total - unindexed).coerceAtLeast(0),
+                    total = total,
+                    currentImageName = null
+                )
+            }
+        }
+    }
+}
