@@ -1,8 +1,5 @@
 package com.inferno.gallery.sift
 
-import kotlin.math.exp
-import kotlin.math.max
-
 /** What Sift thinks a photo or video is. */
 enum class SiftLabel { FINE, SUGGESTIVE, EXPLICIT }
 
@@ -14,145 +11,106 @@ enum class SiftSensitivity(val threshold: Float) {
 }
 
 /**
- * Zero-shot sorting of media into fine / suggestive / explicit.
+ * Turns the raw answers of Sift's two models into one label.
  *
- * It uses the same on-device MobileCLIP2 model the gallery already has for Smart Search:
- * the picture's vector is compared with the vectors of a fixed list of short descriptions,
- * and the closest descriptions decide the label. Nothing leaves the phone.
+ * 1. A nudity detector (NudeNet 320n) that finds exposed body parts in the picture.
+ * 2. An adult-content classifier (ViT, five classes: drawings, hentai, neutral, porn, sexy).
  *
+ * Both are trained for this job. Everything runs on the phone.
  * This object is plain maths with no Android classes, so it can be unit tested.
  */
 object SiftClassifier {
 
-    /** CLIP similarities are tiny numbers; this is the usual scale applied before softmax. */
-    const val LOGIT_SCALE = 100f
-
-    /**
-     * A picture must also look at least this much like one of the flagged descriptions.
-     * Without this floor, a picture that looks like nothing on the lists (fog, a bridge)
-     * could be flagged just because the flagged lists were the least bad match.
-     * Ordinary photos measured 0.11 to 0.17 here; nude statues about 0.30.
-     */
-    const val MIN_EXPLICIT_SIMILARITY = 0.22f
-    const val MIN_SUGGESTIVE_SIMILARITY = 0.21f
-
-    // Keep the descriptions concrete. Abstract words ("pornography") matched fog, bridges and
-    // concert crowds when tried against the real model.
-    val EXPLICIT_PROMPTS = listOf(
-        "a naked person",
-        "a nude woman",
-        "a nude man",
-        "a naked body",
-        "naked breasts",
-        "a naked couple having sex",
-        "a nude photo shoot",
-        "a person with no clothes on"
+    /** Output order of the nudity detector. */
+    val DETECTOR_LABELS = listOf(
+        "FEMALE_GENITALIA_COVERED",
+        "FACE_FEMALE",
+        "BUTTOCKS_EXPOSED",
+        "FEMALE_BREAST_EXPOSED",
+        "FEMALE_GENITALIA_EXPOSED",
+        "MALE_BREAST_EXPOSED",
+        "ANUS_EXPOSED",
+        "FEET_EXPOSED",
+        "BELLY_COVERED",
+        "FEET_COVERED",
+        "ARMPITS_COVERED",
+        "ARMPITS_EXPOSED",
+        "FACE_MALE",
+        "BELLY_EXPOSED",
+        "MALE_GENITALIA_EXPOSED",
+        "ANUS_COVERED",
+        "FEMALE_BREAST_COVERED",
+        "BUTTOCKS_COVERED"
     )
 
-    val SUGGESTIVE_PROMPTS = listOf(
-        "a woman in lingerie",
-        "a woman in a bikini",
-        "a person in underwear",
-        "a sexy pose in revealing clothes",
-        "a shirtless muscular man",
-        "cleavage in a low-cut top",
-        "a swimsuit model",
-        "an erotic pose"
+    /** Finding one of these is nudity by itself. */
+    private val NUDE_PARTS = setOf(
+        "BUTTOCKS_EXPOSED",
+        "FEMALE_BREAST_EXPOSED",
+        "FEMALE_GENITALIA_EXPOSED",
+        "MALE_GENITALIA_EXPOSED",
+        "ANUS_EXPOSED"
     )
 
-    val FINE_PROMPTS = listOf(
-        "a fully clothed person",
-        "a selfie of a person wearing clothes",
-        "a group of friends",
-        "a family with children",
-        "a baby",
-        "a portrait of a face",
-        "a landscape",
-        "a beach with the sea",
-        "food on a plate",
-        "a screenshot with text",
-        "a paper document",
-        "a pet animal",
-        "a building or a street",
-        "a car",
-        "an object on a table",
-        "a meme",
-        "a cartoon drawing",
-        "a sports game",
-        "a painting or a statue",
-        "a room inside a house",
-        "a photo",
-        "a picture of something",
-        "an outdoor scene",
-        "a city skyline",
-        "a bird in the sky",
-        "the inside of a building",
-        "water and waves",
-        "a crowd at a concert",
-        "hands holding an object",
-        "a black and white photo",
-        "fog and mist",
-        "a bridge",
-        "a market with food",
-        "a person holding a camera",
-        "a cup of coffee on a desk",
-        "trees and plants",
-        "mountains",
-        "the sky with clouds",
-        "a street at night",
-        "a toy",
-        "furniture",
-        "a phone or a computer",
-        "a clothed man",
-        "a clothed woman",
-        "people at a party",
-        "a wedding",
-        "a child playing",
-        "a person doing sport"
-    )
+    /** These are not nudity, but they show there is a body with bare skin in the picture. */
+    private val BARE_SKIN_PARTS = NUDE_PARTS + setOf("MALE_BREAST_EXPOSED", "BELLY_EXPOSED")
+
+    /** A detection weaker than this is ignored. Ordinary photos gave stray hits up to 0.23. */
+    const val MIN_DETECTION = 0.25f
+
+    /** Output order of the classifier. */
+    const val CLASS_DRAWINGS = 0
+    const val CLASS_HENTAI = 1
+    const val CLASS_NEUTRAL = 2
+    const val CLASS_PORN = 3
+    const val CLASS_SEXY = 4
+    const val CLASS_COUNT = 5
+
+    /** What the detector saw: the strongest nude part, and the strongest sign of bare skin. */
+    data class Parts(val nude: Float, val bareSkin: Float)
 
     /** Share of the decision that went to "explicit" and to "suggestive", each 0..1. */
     data class Scores(val explicit: Float, val suggestive: Float) {
         val flagged: Float get() = (explicit + suggestive).coerceAtMost(1f)
     }
 
-    /** The description vectors, made once per scan. All vectors must be L2-normalised. */
-    class PromptBank(
-        val explicit: List<FloatArray>,
-        val suggestive: List<FloatArray>,
-        val fine: List<FloatArray>
-    )
-
-    private fun dot(a: FloatArray, b: FloatArray): Float {
-        val n = minOf(a.size, b.size)
-        var s = 0f
-        for (i in 0 until n) s += a[i] * b[i]
-        return s
+    /** [strongest] holds, per detector label, the strongest detection in the picture. */
+    fun parts(strongest: FloatArray): Parts {
+        var nude = 0f
+        var skin = 0f
+        for (i in 0 until minOf(strongest.size, DETECTOR_LABELS.size)) {
+            val v = strongest[i]
+            if (v < MIN_DETECTION) continue
+            val name = DETECTOR_LABELS[i]
+            if (name in NUDE_PARTS && v > nude) nude = v
+            if (name in BARE_SKIN_PARTS && v > skin) skin = v
+        }
+        return Parts(nude, skin)
     }
 
-    fun score(image: FloatArray, bank: PromptBank): Scores {
-        val e = FloatArray(bank.explicit.size) { dot(image, bank.explicit[it]) * LOGIT_SCALE }
-        val s = FloatArray(bank.suggestive.size) { dot(image, bank.suggestive[it]) * LOGIT_SCALE }
-        val f = FloatArray(bank.fine.size) { dot(image, bank.fine[it]) * LOGIT_SCALE }
-        var top = Float.NEGATIVE_INFINITY
-        for (v in e) top = max(top, v)
-        for (v in s) top = max(top, v)
-        for (v in f) top = max(top, v)
-        if (top == Float.NEGATIVE_INFINITY) return Scores(0f, 0f)
-        var se = 0.0
-        var ss = 0.0
-        var sf = 0.0
-        for (v in e) se += exp((v - top).toDouble())
-        for (v in s) ss += exp((v - top).toDouble())
-        for (v in f) sf += exp((v - top).toDouble())
-        val all = se + ss + sf
-        if (all <= 0.0 || all.isNaN()) return Scores(0f, 0f)
-        val explicitClose = e.isNotEmpty() && e.max() >= MIN_EXPLICIT_SIMILARITY * LOGIT_SCALE
-        val suggestiveClose = s.isNotEmpty() && s.max() >= MIN_SUGGESTIVE_SIMILARITY * LOGIT_SCALE
-        return Scores(
-            explicit = if (explicitClose) (se / all).toFloat() else 0f,
-            suggestive = if (suggestiveClose) (ss / all).toFloat() else 0f
-        )
+    fun softmax(logits: FloatArray): FloatArray {
+        if (logits.isEmpty()) return logits
+        val top = logits.max()
+        val e = DoubleArray(logits.size) { kotlin.math.exp((logits[it] - top).toDouble()) }
+        val sum = e.sum()
+        return FloatArray(logits.size) { (e[it] / sum).toFloat() }
+    }
+
+    /**
+     * Explicit when the detector finds a nude part, or the classifier says hentai, or the
+     * classifier says porn and the detector at least sees bare skin.
+     *
+     * "Porn" with no bare skin anywhere is kept, but only as suggestive: in tests the
+     * classifier called a clothed couple porn, and the detector is what caught that.
+     */
+    fun combine(classes: FloatArray, parts: Parts): Scores {
+        val porn = classes.getOrElse(CLASS_PORN) { 0f }
+        val hentai = classes.getOrElse(CLASS_HENTAI) { 0f }
+        val sexy = classes.getOrElse(CLASS_SEXY) { 0f }
+        val pornCounts = parts.bareSkin >= MIN_DETECTION
+        val explicit = maxOf(parts.nude, hentai, if (pornCounts) porn + hentai else 0f).coerceIn(0f, 1f)
+        val flagged = maxOf(explicit, porn + hentai + sexy).coerceIn(0f, 1f)
+        return Scores(explicit, flagged - explicit)
     }
 
     /** A video is judged by its worst frame. */

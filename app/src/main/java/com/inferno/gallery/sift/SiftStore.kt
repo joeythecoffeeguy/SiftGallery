@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * main database, so the main database's layout is exactly the upstream one.
  */
 class SiftStore private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "sift.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "sift.db", null, 2) {
 
     data class Row(
         val mediaId: Long,
@@ -37,7 +37,11 @@ class SiftStore private constructor(context: Context) :
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    // Results made by an older set of models are thrown away; the next scan redoes them.
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS flags")
+        onCreate(db)
+    }
 
     @Synchronized
     fun all(): List<Row> {

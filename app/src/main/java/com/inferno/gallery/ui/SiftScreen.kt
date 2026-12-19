@@ -69,17 +69,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.inferno.gallery.R
-import com.inferno.gallery.data.ai.SmartSearchEngine
 import com.inferno.gallery.sift.SiftFolder
 import com.inferno.gallery.sift.SiftItem
 import com.inferno.gallery.sift.SiftLabel
+import com.inferno.gallery.sift.SiftModels
 import com.inferno.gallery.sift.SiftResults
 import com.inferno.gallery.sift.SiftScanner
 import com.inferno.gallery.sift.SiftSensitivity
@@ -87,8 +84,6 @@ import com.inferno.gallery.ui.components.ExpressiveFilledIconButton
 import com.inferno.gallery.ui.theme.IconSizeTokens
 import com.inferno.gallery.ui.theme.ShapeFull
 import com.inferno.gallery.ui.theme.ShapeMedium
-import com.inferno.gallery.workers.ModelDownloadWorker
-import com.inferno.gallery.workers.utils.AiWorkerCoordinator
 import kotlinx.coroutines.launch
 
 private const val PREFS = "sift"
@@ -113,7 +108,7 @@ fun SiftScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scan by SiftScanner.state.collectAsState()
-    val searchStatus by viewModel.smartSearchStatus.collectAsState()
+    val download by SiftModels.download.collectAsState()
     val excluded by viewModel.excludedFolders.collectAsState()
 
     var sensitivity by remember { mutableStateOf(loadSensitivity(context)) }
@@ -126,10 +121,7 @@ fun SiftScreen(
     var confirmMove by remember { mutableStateOf<SiftLabel?>(null) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
 
-    val supported = remember { SmartSearchEngine.isSupported() }
-    val modelReady = remember(searchStatus.modelDownloaded, scan.revision) {
-        searchStatus.modelDownloaded || SmartSearchEngine.getInstance(context).isModelDownloaded()
-    }
+    val modelReady = remember(download, scan.revision) { SiftModels.isReady(context) }
 
     LaunchedEffect(scan.revision, sensitivity) {
         results = SiftScanner.results(context, sensitivity)
@@ -314,39 +306,34 @@ fun SiftScreen(
                 item(key = "scan") {
                     SiftCard {
                         when {
-                            !supported -> Text(
-                                stringResource(R.string.sift_not_supported),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
                             !modelReady -> {
                                 Text(
                                     stringResource(R.string.sift_model_needed),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Spacer(Modifier.height(12.dp))
-                                if (searchStatus.isModelDownloading) {
+                                if (download.running) {
                                     LinearProgressIndicator(
-                                        progress = { searchStatus.modelDownloadProgress.coerceIn(0, 100) / 100f },
+                                        progress = { download.percent.coerceIn(0, 100) / 100f },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        stringResource(R.string.sift_model_downloading, searchStatus.modelDownloadProgress),
+                                        stringResource(R.string.sift_model_downloading, download.percent),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
+                                    if (download.failed) {
+                                        Text(
+                                            stringResource(R.string.sift_model_failed),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                    }
                                     Button(
-                                        onClick = {
-                                            val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
-                                                .setConstraints(AiWorkerCoordinator.buildModelDownloadConstraints())
-                                                .build()
-                                            WorkManager.getInstance(context).enqueueUniqueWork(
-                                                "ModelDownloadWorker",
-                                                ExistingWorkPolicy.KEEP,
-                                                request
-                                            )
-                                        },
+                                        onClick = { SiftScanner.downloadModel(context) },
                                         shape = ShapeFull
                                     ) { Text(stringResource(R.string.sift_model_download)) }
                                 }

@@ -2218,9 +2218,9 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="sift_title">Sift</string>
     <string name="sift_subtitle">Find adult and suggestive content</string>
     <string name="sift_tool_sub">Adult content</string>
-    <string name="sift_intro">Sift looks at your photos and videos and finds the adult and the suggestive ones. Everything happens on this phone; nothing is uploaded. It can be wrong in both directions, so look before you delete.</string>
-    <string name="sift_not_supported">Sift needs a 64-bit phone. This one cannot run the model.</string>
-    <string name="sift_model_needed">Sift uses the Smart Search model. It is downloaded once (about 400 MB) and then works offline.</string>
+    <string name="sift_intro">Sift looks at your photos and videos with two models made for the job, a nudity detector and an adult-content classifier, and finds the adult and the suggestive ones. Everything happens on this phone; nothing is uploaded. It can still be wrong in both directions, so look before you delete.</string>
+    <string name="sift_model_needed">Sift needs its adult-content model. It is downloaded once (87 MB) and then works offline.</string>
+    <string name="sift_model_failed">The download did not finish. Check the connection and try again.</string>
     <string name="sift_model_download">Download the model</string>
     <string name="sift_model_downloading">Downloading the model… %1$d%%</string>
     <string name="sift_scan">Scan my library</string>

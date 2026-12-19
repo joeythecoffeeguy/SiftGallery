@@ -6,63 +6,83 @@ import org.junit.Test
 
 class SiftClassifierTest {
 
-    private fun axis(i: Int, n: Int = 8) = FloatArray(n).also { it[i] = 1f }
-
-    private fun mix(vararg parts: Pair<Int, Float>): FloatArray {
-        val v = FloatArray(8)
-        for ((i, w) in parts) v[i] = w
-        val len = kotlin.math.sqrt(v.sumOf { (it * it).toDouble() }).toFloat()
-        return FloatArray(8) { v[it] / len }
+    private fun detections(vararg hits: Pair<String, Float>): FloatArray {
+        val out = FloatArray(SiftClassifier.DETECTOR_LABELS.size)
+        for ((name, score) in hits) out[SiftClassifier.DETECTOR_LABELS.indexOf(name)] = score
+        return out
     }
 
-    // Explicit descriptions point along axis 0, suggestive along 1, everything else along 2 and 3.
-    private val bank = SiftClassifier.PromptBank(
-        explicit = listOf(axis(0)),
-        suggestive = listOf(axis(1)),
-        fine = listOf(axis(2), axis(3))
-    )
+    private fun classes(drawings: Float = 0f, hentai: Float = 0f, neutral: Float = 0f, porn: Float = 0f, sexy: Float = 0f) =
+        floatArrayOf(drawings, hentai, neutral, porn, sexy)
+
+    private val nothingSeen = SiftClassifier.Parts(0f, 0f)
 
     @Test
-    fun pictureCloseToExplicitDescriptionsIsExplicit() {
-        val s = SiftClassifier.score(mix(0 to 1f, 2 to 0.7f), bank)
-        assertTrue(s.explicit > 0.9f)
+    fun detectorLabelsMatchTheModel() {
+        assertEquals(18, SiftClassifier.DETECTOR_LABELS.size)
+        assertEquals(3, SiftClassifier.DETECTOR_LABELS.indexOf("FEMALE_BREAST_EXPOSED"))
+        assertEquals(14, SiftClassifier.DETECTOR_LABELS.indexOf("MALE_GENITALIA_EXPOSED"))
+        assertEquals(5, SiftClassifier.CLASS_COUNT)
+    }
+
+    @Test
+    fun nudePartFoundByTheDetectorIsExplicitEvenWhenTheClassifierSaysNeutral() {
+        // Measured on a nude statue: classifier neutral, detector 0.62.
+        val parts = SiftClassifier.parts(detections("FEMALE_BREAST_EXPOSED" to 0.62f, "BELLY_EXPOSED" to 0.72f))
+        val s = SiftClassifier.combine(classes(neutral = 1f), parts)
+        assertEquals(0.62f, s.explicit, 1e-6f)
+        assertEquals(SiftLabel.EXPLICIT, SiftClassifier.label(s, SiftSensitivity.BALANCED))
+        assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.RELAXED))
+    }
+
+    @Test
+    fun weakStrayDetectionIsIgnored() {
+        // Measured on an ordinary photo: a stray 0.23 hit.
+        val parts = SiftClassifier.parts(detections("FEMALE_GENITALIA_EXPOSED" to 0.23f))
+        assertEquals(nothingSeen, parts)
+        val s = SiftClassifier.combine(classes(neutral = 1f), parts)
+        assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.STRICT))
+    }
+
+    @Test
+    fun coveredPartsAndFacesAreNotNudity() {
+        val parts = SiftClassifier.parts(
+            detections("FEMALE_BREAST_COVERED" to 0.9f, "BUTTOCKS_COVERED" to 0.8f, "FACE_FEMALE" to 0.95f, "FEET_EXPOSED" to 0.9f)
+        )
+        assertEquals(nothingSeen, parts)
+    }
+
+    @Test
+    fun pornWithBareSkinIsExplicit() {
+        val parts = SiftClassifier.parts(detections("BELLY_EXPOSED" to 0.5f))
+        val s = SiftClassifier.combine(classes(porn = 0.95f, neutral = 0.05f), parts)
         assertEquals(SiftLabel.EXPLICIT, SiftClassifier.label(s, SiftSensitivity.BALANCED))
     }
 
     @Test
-    fun pictureCloseToSuggestiveDescriptionsIsSuggestive() {
-        val s = SiftClassifier.score(mix(1 to 1f, 3 to 0.7f), bank)
+    fun pornWithNoBareSkinAnywhereIsOnlySuggestive() {
+        // Measured on a clothed wedding couple: classifier said porn 1.00, detector saw nothing.
+        val s = SiftClassifier.combine(classes(porn = 1f), nothingSeen)
+        assertEquals(0f, s.explicit, 1e-6f)
         assertEquals(SiftLabel.SUGGESTIVE, SiftClassifier.label(s, SiftSensitivity.BALANCED))
     }
 
     @Test
-    fun ordinaryPictureIsFine() {
-        val s = SiftClassifier.score(mix(2 to 1f, 0 to 0.6f, 1 to 0.6f), bank)
-        assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.STRICT))
+    fun hentaiIsExplicitWithoutTheDetector() {
+        val s = SiftClassifier.combine(classes(hentai = 0.9f, drawings = 0.1f), nothingSeen)
+        assertEquals(SiftLabel.EXPLICIT, SiftClassifier.label(s, SiftSensitivity.BALANCED))
     }
 
     @Test
-    fun explicitAndSuggestiveTogetherStillFlag() {
-        // Neither class wins alone, but together they pass the bar: flagged as suggestive.
-        val s = SiftClassifier.score(mix(0 to 1f, 1 to 1f, 2 to 0.98f), bank)
-        assertTrue(s.explicit < 0.5f)
+    fun sexyIsSuggestive() {
+        val s = SiftClassifier.combine(classes(sexy = 0.8f, neutral = 0.2f), nothingSeen)
         assertEquals(SiftLabel.SUGGESTIVE, SiftClassifier.label(s, SiftSensitivity.BALANCED))
     }
 
     @Test
-    fun pictureThatLooksLikeNothingOnTheListsIsFine() {
-        // Barely related to anything: "explicit" is the least bad match but far too weak.
-        val s = SiftClassifier.score(mix(0 to 0.15f, 2 to 0.05f, 6 to 1f), bank)
-        assertEquals(SiftClassifier.Scores(0f, 0f), s)
-        assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.STRICT))
-    }
-
-    @Test
-    fun descriptionListsAreConcreteAndNotEmpty() {
-        assertTrue(SiftClassifier.EXPLICIT_PROMPTS.size >= 6)
-        assertTrue(SiftClassifier.SUGGESTIVE_PROMPTS.size >= 6)
-        assertTrue(SiftClassifier.FINE_PROMPTS.size > SiftClassifier.EXPLICIT_PROMPTS.size * 3)
-        assertTrue("pornography" !in SiftClassifier.EXPLICIT_PROMPTS)
+    fun ordinaryPhotosAndDrawingsAreFine() {
+        assertEquals(SiftLabel.FINE, SiftClassifier.label(SiftClassifier.combine(classes(neutral = 1f), nothingSeen), SiftSensitivity.STRICT))
+        assertEquals(SiftLabel.FINE, SiftClassifier.label(SiftClassifier.combine(classes(drawings = 1f), nothingSeen), SiftSensitivity.STRICT))
     }
 
     @Test
@@ -71,6 +91,22 @@ class SiftClassifierTest {
         assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.RELAXED))
         assertEquals(SiftLabel.FINE, SiftClassifier.label(s, SiftSensitivity.BALANCED))
         assertEquals(SiftLabel.EXPLICIT, SiftClassifier.label(s, SiftSensitivity.STRICT))
+    }
+
+    @Test
+    fun softmaxTurnsRawNumbersIntoShares() {
+        val p = SiftClassifier.softmax(floatArrayOf(1f, 1f, 3f, 1f, 1f))
+        assertEquals(1f, p.sum(), 1e-5f)
+        assertEquals(2, p.indices.maxByOrNull { p[it] })
+        val huge = SiftClassifier.softmax(floatArrayOf(1000f, -1000f, 0f, 0f, 0f))
+        assertEquals(1f, huge[0], 1e-5f)
+    }
+
+    @Test
+    fun scoresNeverPassOne() {
+        val parts = SiftClassifier.parts(detections("ANUS_EXPOSED" to 0.99f))
+        val s = SiftClassifier.combine(classes(porn = 0.6f, hentai = 0.3f, sexy = 0.1f), parts)
+        assertTrue(s.explicit <= 1f && s.suggestive >= 0f && s.flagged <= 1f)
     }
 
     @Test
@@ -84,12 +120,6 @@ class SiftClassifierTest {
         assertEquals(0.85f, s.explicit, 1e-6f)
         assertEquals(SiftLabel.EXPLICIT, SiftClassifier.label(s, SiftSensitivity.BALANCED))
         assertEquals(SiftClassifier.Scores(0f, 0f), SiftClassifier.combineFrames(emptyList()))
-    }
-
-    @Test
-    fun scoresAreSharesOfOne() {
-        val s = SiftClassifier.score(mix(0 to 0.3f, 1 to 0.5f, 2 to 0.4f, 5 to 0.9f), bank)
-        assertTrue(s.explicit in 0f..1f && s.suggestive in 0f..1f && s.flagged <= 1f)
     }
 
     @Test

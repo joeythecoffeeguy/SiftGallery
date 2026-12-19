@@ -8,10 +8,8 @@ import android.net.Uri
 import android.util.Log
 import android.util.Size
 import com.inferno.gallery.data.BucketNames
-import com.inferno.gallery.data.ai.SmartSearchEngine
 import com.inferno.gallery.data.db.CoreMediaEntity
 import com.inferno.gallery.data.db.DatabaseProvider
-import com.inferno.gallery.workers.utils.AiWorkerCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,8 +42,8 @@ data class SiftFolder(val count: Int = 0, val bytes: Long = 0L)
 /**
  * Looks at every photo and video once and remembers what it found.
  *
- * Photos that Smart Search has already indexed cost nothing: their stored vector is reused.
- * Other photos and all videos are read and run through the model here.
+ * Each photo, and several frames of each video, goes through Sift's two models
+ * (see [SiftModels]). Files already checked are skipped until they change.
  * It only labels. It never moves or deletes anything by itself.
  */
 object SiftScanner {
@@ -55,7 +53,7 @@ object SiftScanner {
     const val FOLDER_EXPLICIT = "Sift Explicit"
     const val FOLDER_SUGGESTIVE = "Sift Suggestive"
 
-    enum class Problem { NONE, NOT_SUPPORTED, MODEL_MISSING, FAILED }
+    enum class Problem { NONE, MODEL_MISSING, FAILED }
 
     data class State(
         val running: Boolean = false,
@@ -106,17 +104,21 @@ object SiftScanner {
         }
     }
 
+    /** Fetches the classifier in the background; progress is in [SiftModels.download]. */
+    fun downloadModel(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            SiftModels.downloadClassifier(app)
+            bumpRevision()
+        }
+    }
+
     fun cancel() {
         job?.cancel()
     }
 
     private suspend fun run(context: Context, rescanEverything: Boolean) {
-        if (!SmartSearchEngine.isSupported()) {
-            _state.value = _state.value.copy(problem = Problem.NOT_SUPPORTED)
-            return
-        }
-        val engine = SmartSearchEngine.getInstance(context)
-        if (!engine.isModelDownloaded()) {
+        if (!SiftModels.isReady(context)) {
             _state.value = _state.value.copy(problem = Problem.MODEL_MISSING)
             return
         }
@@ -140,31 +142,13 @@ object SiftScanner {
         _state.value = _state.value.copy(total = todo.size)
         if (todo.isEmpty()) return
 
-        val bank = withContext(Dispatchers.Default) {
-            SiftClassifier.PromptBank(
-                explicit = SiftClassifier.EXPLICIT_PROMPTS.map { engine.encodeText(it) },
-                suggestive = SiftClassifier.SUGGESTIVE_PROMPTS.map { engine.encodeText(it) },
-                fine = SiftClassifier.FINE_PROMPTS.map { engine.encodeText(it) }
-            )
-        }
-
-        var leased = false
         val pending = ArrayList<SiftStore.Row>(64)
+        val models = withContext(Dispatchers.Default) { SiftModels.Session(context) }
         try {
             for ((index, m) in todo.withIndex()) {
                 kotlin.coroutines.coroutineContext.ensureActive()
                 val scores: SiftClassifier.Scores? = try {
-                    if (!m.isVideo) {
-                        val stored = withContext(Dispatchers.IO) { db.embeddingDao().getEmbedding(m.id)?.embedding }
-                        val vector = stored ?: run {
-                            if (!leased) { engine.acquireVisionModel(); leased = true }
-                            encode(context, engine, loadImage(context, m))
-                        }
-                        vector?.let { SiftClassifier.score(it, bank) }
-                    } else {
-                        if (!leased) { engine.acquireVisionModel(); leased = true }
-                        videoScores(context, engine, m, bank)
-                    }
+                    if (!m.isVideo) analyse(models, loadImage(context, m)) else videoScores(context, models, m)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (t: Throwable) {
@@ -174,29 +158,28 @@ object SiftScanner {
                 // An unreadable file is saved as "fine" so it is not tried again on every scan.
                 val s = scores ?: SiftClassifier.Scores(0f, 0f)
                 pending += SiftStore.Row(m.id, s.explicit, s.suggestive, m.dateModified, m.size, false)
-                if (pending.size >= 40) {
+                if (pending.size >= 20) {
                     val batch = ArrayList(pending)
                     pending.clear()
                     withContext(Dispatchers.IO) { store.upsert(batch) }
                     _state.value = _state.value.let { it.copy(done = index + 1, revision = it.revision + 1) }
-                } else if (index % 5 == 0) {
+                } else {
                     _state.value = _state.value.copy(done = index + 1)
                 }
             }
         } finally {
             withContext(NonCancellable) {
                 if (pending.isNotEmpty()) withContext(Dispatchers.IO) { store.upsert(pending) }
-                if (leased) runCatching { engine.releaseVisionModel() }
+                models.close()
             }
         }
         _state.value = _state.value.copy(done = todo.size)
     }
 
-    private suspend fun encode(context: Context, engine: SmartSearchEngine, bitmap: Bitmap?): FloatArray? {
+    private fun analyse(models: SiftModels.Session, bitmap: Bitmap?): SiftClassifier.Scores? {
         if (bitmap == null) return null
         return try {
-            // Same lock the gallery's own AI jobs use, so only one model runs at a time.
-            AiWorkerCoordinator.withInferenceLock { engine.encodeImage(bitmap) }
+            models.analyse(bitmap)
         } finally {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
@@ -205,7 +188,7 @@ object SiftScanner {
     private suspend fun loadImage(context: Context, m: CoreMediaEntity): Bitmap? = withContext(Dispatchers.IO) {
         val uri = Uri.parse(m.uriString)
         if (uri.scheme == "content") {
-            runCatching { context.contentResolver.loadThumbnail(uri, Size(512, 512), null) }.getOrNull()
+            runCatching { context.contentResolver.loadThumbnail(uri, Size(640, 640), null) }.getOrNull()
                 ?.let { return@withContext it }
         }
         runCatching {
@@ -213,16 +196,15 @@ object SiftScanner {
             BitmapFactory.decodeFile(m.filePath, bounds)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
             var sample = 1
-            while (bounds.outWidth / (sample * 2) >= 256 && bounds.outHeight / (sample * 2) >= 256) sample *= 2
+            while (bounds.outWidth / (sample * 2) >= 320 && bounds.outHeight / (sample * 2) >= 320) sample *= 2
             BitmapFactory.decodeFile(m.filePath, BitmapFactory.Options().apply { inSampleSize = sample })
         }.getOrNull()
     }
 
     private suspend fun videoScores(
         context: Context,
-        engine: SmartSearchEngine,
-        m: CoreMediaEntity,
-        bank: SiftClassifier.PromptBank
+        models: SiftModels.Session,
+        m: CoreMediaEntity
     ): SiftClassifier.Scores? {
         val uri = Uri.parse(m.uriString)
         val frames = ArrayList<SiftClassifier.Scores>()
@@ -245,12 +227,12 @@ object SiftScanner {
                             retriever.getScaledFrameAtTime(
                                 (duration * p * 1000).toLong(),
                                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                                384,
-                                384
+                                640,
+                                640
                             )
                         }.getOrNull()
                     }
-                    encode(context, engine, frame)?.let { frames += SiftClassifier.score(it, bank) }
+                    analyse(models, frame)?.let { frames += it }
                 }
             }
         } finally {
@@ -260,10 +242,10 @@ object SiftScanner {
             // Last try: the still picture Android keeps for the video.
             val thumb = withContext(Dispatchers.IO) {
                 if (uri.scheme == "content") {
-                    runCatching { context.contentResolver.loadThumbnail(uri, Size(512, 512), null) }.getOrNull()
+                    runCatching { context.contentResolver.loadThumbnail(uri, Size(640, 640), null) }.getOrNull()
                 } else null
             }
-            encode(context, engine, thumb)?.let { frames += SiftClassifier.score(it, bank) }
+            analyse(models, thumb)?.let { frames += it }
         }
         return if (frames.isEmpty()) null else SiftClassifier.combineFrames(frames)
     }

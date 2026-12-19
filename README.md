@@ -22,20 +22,33 @@ Sift only labels. It never moves or deletes anything by itself.
 
 ## How the detection works
 
-Sift uses the model the gallery already has for Smart Search (MobileCLIP2, about 400 MB, downloaded once, then offline). It compares each picture with short written descriptions of three kinds (explicit, suggestive, ordinary) and picks the closest. Photos that Smart Search already indexed are not read again, so a second scan is quick.
+Sift runs every photo through two models that were trained for this job. Both run on the phone.
 
-The descriptions and the maths are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be.
+| Model | What it does | Size | Where it comes from |
+|---|---|---|---|
+| **NudeNet 320n** | Finds exposed body parts in the picture (breasts, genitals, buttocks, anus) | 12 MB, inside the app | [notAI-tech/NudeNet](https://github.com/notAI-tech/NudeNet) |
+| **NSFW image detector** (ViT, 5 classes: drawings, hentai, neutral, porn, sexy) | Judges the picture as a whole | 87 MB, downloaded once, then offline | [onnx-community/nsfw-image-detector-ONNX](https://huggingface.co/onnx-community/nsfw-image-detector-ONNX), the ONNX build of [LukeJacob2023/nsfw-image-detector](https://huggingface.co/LukeJacob2023/nsfw-image-detector) |
+
+How the two answers are put together:
+
+- **Explicit**: the detector sees an exposed private part, or the classifier says "hentai", or the classifier says "porn" and the detector also sees bare skin.
+- **Suggestive**: the classifier says "sexy", or it says "porn" while the detector sees no bare skin at all.
+- Everything else is left alone.
+
+The rules are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt), the model code in [`SiftModels.kt`](app/src/main/java/com/inferno/gallery/sift/SiftModels.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be. The download is checked against a fixed SHA-256 before it is used.
+
+Smart Search's model is not used for Sift any more, and Sift does not need Smart Search to be set up.
 
 ### How good is it
 
-Be careful with it. This is a general picture model, not one trained for this job.
+- The classifier's author reports 93% accuracy on their own test set. We did not repeat that measurement.
+- Our own check, on a computer with the same model files: 60 ordinary photos (landscapes, cities, objects, portraits, weddings, families). 59 were left alone. One wedding close-up of a clothed couple was called "porn" by the classifier; because the detector saw no bare skin it lands in Suggestive, not Explicit.
+- Classical nude statues: the Venus de Milo is flagged as explicit on Balanced, Michelangelo's David only on Strict.
+- We have **not** run it on real adult photos ourselves, and the app has not been run on a phone yet.
+- Videos are judged by up to six frames, so a short scene can be missed.
+- Every photo goes through both models, so the first scan of a big library takes a while.
 
-- Checked against the real model with 60 ordinary photos (landscapes, cities, objects, portraits, weddings, families): none were flagged on Balanced.
-- Classical nude statues were flagged as explicit, which is what the descriptions ask for.
-- It has **not** been measured on a large set of real adult photos, so the share it misses is unknown.
-- Videos are judged by a few frames, so a short scene can be missed.
-
-Always review before deleting.
+It can be wrong in both directions. Always review before deleting.
 
 ## Everything else
 
@@ -45,7 +58,7 @@ No ads, no trackers, no accounts.
 
 ## Install
 
-Android 12 or newer. A 64-bit phone is needed for Sift and Smart Search. APKs are on the [Releases](https://github.com/joeythecoffeeguy/SiftGallery/releases) page once a release is published.
+Android 12 or newer. A 64-bit phone is needed for Smart Search. APKs are on the [Releases](https://github.com/joeythecoffeeguy/SiftGallery/releases) page once a release is published.
 
 ## Build
 
