@@ -56,6 +56,13 @@ object SiftModels {
     fun isReady(context: Context): Boolean =
         classifierFile(context).let { it.exists() && it.length() == CLASSIFIER_BYTES }
 
+    /** Removes the downloaded classifier. Sift asks for it again the next time it is needed. */
+    fun deleteClassifier(context: Context) {
+        if (_download.value.running) return
+        classifierFile(context).delete()
+        _download.value = Download()
+    }
+
     /** Downloads the classifier. Safe to call again; it does nothing when the file is there. */
     suspend fun downloadClassifier(context: Context) = withContext(Dispatchers.IO) {
         if (isReady(context) || _download.value.running) return@withContext

@@ -2216,6 +2216,13 @@ You will not be able to scan new photos for text until you download them again. 
 
     <!-- Sift: adult and suggestive content finder -->
     <string name="sift_title">Sift</string>
+    <string name="ai_engine_sift_title">Sift · Adult content</string>
+    <string name="ai_engine_sift_sub">Finds nudity and adult photos and videos</string>
+    <string name="ai_sift_ready_status">Ready · Scans when you start it in Sift</string>
+    <string name="ai_sift_open">Open Sift</string>
+    <string name="ai_sift_open_sub">Scan, review, move to folders, delete</string>
+    <string name="ai_sift_delete_model">Delete model (87 MB)</string>
+    <string name="ai_sift_delete_model_sub">Sift will ask to download it again</string>
     <string name="sift_subtitle">Find adult and suggestive content</string>
     <string name="sift_tool_sub">Adult content</string>
     <string name="sift_intro">Sift looks at your photos and videos with two models made for the job, a nudity detector and an adult-content classifier, and finds the adult and the suggestive ones. Everything happens on this phone; nothing is uploaded. It can still be wrong in both directions, so look before you delete.</string>

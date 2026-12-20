@@ -104,13 +104,26 @@ object SiftScanner {
         }
     }
 
+    private var downloadJob: Job? = null
+
     /** Fetches the classifier in the background; progress is in [SiftModels.download]. */
     fun downloadModel(context: Context) {
         val app = context.applicationContext
-        scope.launch {
+        downloadJob = scope.launch {
             SiftModels.downloadClassifier(app)
             bumpRevision()
         }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+    }
+
+    /** Deletes the downloaded model; not while a scan is using it. */
+    fun deleteModel(context: Context) {
+        if (_state.value.running) return
+        SiftModels.deleteClassifier(context.applicationContext)
+        bumpRevision()
     }
 
     fun cancel() {

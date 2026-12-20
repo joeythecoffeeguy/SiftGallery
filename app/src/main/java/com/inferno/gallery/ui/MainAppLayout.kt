@@ -1557,6 +1557,7 @@ fun MainAppLayout(
                     galleryViewModel = viewModel,
                     onBackClick = { nestedNavController.popBackStackSafely(backStackEntry) },
                     onNavigateToVault = onNavigateToVault,
+                    onNavigateToSift = { nestedNavController.navigate("sift") },
                     activeSection = null,
                     onActiveSectionChange = { nextSection ->
                         if (nextSection != null) {
@@ -1588,6 +1589,7 @@ fun MainAppLayout(
                     galleryViewModel = viewModel,
                     onBackClick = { nestedNavController.popBackStackSafely(backStackEntry) },
                     onNavigateToVault = onNavigateToVault,
+                    onNavigateToSift = { nestedNavController.navigate("sift") },
                     activeSection = decodedSection,
                     onActiveSectionChange = { nextSection ->
                         if (nextSection == null) {
