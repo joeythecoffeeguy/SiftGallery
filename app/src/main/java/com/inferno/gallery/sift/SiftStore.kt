@@ -10,12 +10,11 @@ import android.database.sqlite.SQLiteOpenHelper
  * main database, so the main database's layout is exactly the upstream one.
  */
 class SiftStore private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "sift.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "sift.db", null, 3) {
 
     data class Row(
         val mediaId: Long,
-        val explicit: Float,
-        val suggestive: Float,
+        val scores: SiftClassifier.Scores,
         val dateModified: Long,
         val size: Long,
         val cleared: Boolean
@@ -26,8 +25,11 @@ class SiftStore private constructor(context: Context) :
             """
             CREATE TABLE IF NOT EXISTS flags (
                 media_id INTEGER NOT NULL PRIMARY KEY,
-                p_explicit REAL NOT NULL,
-                p_suggestive REAL NOT NULL,
+                p_sexual REAL NOT NULL,
+                p_nudity REAL NOT NULL,
+                p_underwear REAL NOT NULL,
+                p_intimate REAL NOT NULL,
+                p_drawn REAL NOT NULL,
                 date_modified INTEGER NOT NULL,
                 size INTEGER NOT NULL,
                 cleared INTEGER NOT NULL DEFAULT 0,
@@ -47,11 +49,15 @@ class SiftStore private constructor(context: Context) :
     fun all(): List<Row> {
         val out = ArrayList<Row>()
         readableDatabase.rawQuery(
-            "SELECT media_id, p_explicit, p_suggestive, date_modified, size, cleared FROM flags",
+            "SELECT media_id, p_sexual, p_nudity, p_underwear, p_intimate, p_drawn, date_modified, size, cleared FROM flags",
             null
         ).use { c ->
             while (c.moveToNext()) {
-                out += Row(c.getLong(0), c.getFloat(1), c.getFloat(2), c.getLong(3), c.getLong(4), c.getInt(5) != 0)
+                out += Row(
+                    c.getLong(0),
+                    SiftClassifier.Scores(c.getFloat(1), c.getFloat(2), c.getFloat(3), c.getFloat(4), c.getFloat(5)),
+                    c.getLong(6), c.getLong(7), c.getInt(8) != 0
+                )
             }
         }
         return out
@@ -68,8 +74,11 @@ class SiftStore private constructor(context: Context) :
             for (r in rows) {
                 val v = ContentValues().apply {
                     put("media_id", r.mediaId)
-                    put("p_explicit", r.explicit)
-                    put("p_suggestive", r.suggestive)
+                    put("p_sexual", r.scores.sexual)
+                    put("p_nudity", r.scores.nudity)
+                    put("p_underwear", r.scores.underwear)
+                    put("p_intimate", r.scores.intimate)
+                    put("p_drawn", r.scores.drawn)
                     put("date_modified", r.dateModified)
                     put("size", r.size)
                     put("cleared", if (r.cleared) 1 else 0)

@@ -8,45 +8,51 @@ A photo and video gallery for Android that can find adult and sexually suggestiv
 
 ## What Sift does
 
-Open **Collections → Tools → Sift**.
+Open **Collections → Tools → Sift**. The models are under **Settings → Smart Search & OCR**, next to the gallery's other models.
 
 1. **Scan.** Sift looks at every photo and at several frames of every video.
-2. **Review.** Results come in two groups, shown blurred until you tap the eye:
-   - **Explicit**: nudity and sexual acts
-   - **Suggestive**: lingerie, swimwear, revealing poses
+2. **Review.** Results come in groups, shown blurred until you tap the eye:
+   - **Sexual**: nudity or bare skin that the models agree is adult
+   - **Nudity**: exposed private parts, without the rest
+   - **Underwear and swimwear**: bare skin and revealing, nothing private showing
+   - **Couples and intimate**: flagged by the models although nobody is undressed (a kiss, a hug). Off unless you switch it on.
+   - **Drawings and anime**: adult drawn art
    Tap anything Sift got wrong and press **Not this**.
-3. **Move to folder.** Each group goes into its own album, `Pictures/Sift Explicit` and `Pictures/Sift Suggestive`. A switch hides both albums from the main timeline.
+3. **Move to folder.** Each group goes into its own album (`Pictures/Sift Sexual`, `Sift Nudity`, `Sift Underwear`, `Sift Couples`, `Sift Drawings`). A switch hides these albums from the main timeline.
 4. **Delete the folder** when you are ready. This deletes everything in it for good, after one confirmation.
 
 Sift only labels. It never moves or deletes anything by itself.
 
 ## How the detection works
 
-Sift runs every photo through two models that were trained for this job. Both run on the phone.
+All models were trained for this job and all run on the phone.
 
-| Model | What it does | Size | Where it comes from |
-|---|---|---|---|
-| **NudeNet 320n** | Finds exposed body parts in the picture (breasts, genitals, buttocks, anus) | 12 MB, inside the app | [notAI-tech/NudeNet](https://github.com/notAI-tech/NudeNet) |
-| **NSFW image detector** (ViT, 5 classes: drawings, hentai, neutral, porn, sexy) | Judges the picture as a whole | 87 MB, downloaded once, then offline | [onnx-community/nsfw-image-detector-ONNX](https://huggingface.co/onnx-community/nsfw-image-detector-ONNX), the ONNX build of [LukeJacob2023/nsfw-image-detector](https://huggingface.co/LukeJacob2023/nsfw-image-detector) |
+**Always on, inside the app:** [NudeNet 320n](https://github.com/notAI-tech/NudeNet) (12 MB). It finds exposed body parts: breasts, genitals, buttocks, anus.
 
-How the two answers are put together:
+**Optional, one download each, with its own switch:**
 
-- **Explicit**: the detector sees an exposed private part, or the classifier says "hentai", or the classifier says "porn" and the detector also sees bare skin.
-- **Suggestive**: the classifier says "sexy", or it says "porn" while the detector sees no bare skin at all.
-- Everything else is left alone.
+| Model | Answers with | Size |
+|---|---|---|
+| [NSFW detector (5 classes)](https://huggingface.co/LukeJacob2023/nsfw-image-detector) | drawings, hentai, neutral, porn, sexy | 87 MB |
+| [Falconsai NSFW detection](https://huggingface.co/Falconsai/nsfw_image_detection) | normal, nsfw | 87 MB |
+| [AdamCodd NSFW detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector) | sfw, nsfw (looks at 384 px) | 89 MB |
+| [Freepik NSFW detector](https://huggingface.co/Freepik/nsfw_image_detector) | neutral, low, medium, high (looks at 448 px, slowest) | 91 MB |
+| [Marqo NSFW detection](https://huggingface.co/Marqo/nsfw-image-detection-384) | nsfw, sfw (small and quick) | 22 MB |
 
-The rules are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt), the model code in [`SiftModels.kt`](app/src/main/java/com/inferno/gallery/sift/SiftModels.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be. The download is checked against a fixed SHA-256 before it is used.
+Each classifier that is on gives a vote, and the votes are averaged. So one model that is wrong alone does not flag a photo when the others disagree. The detector then decides the group: a private part showing, bare skin only, or nobody undressed. With no optional model on, Sift still finds nudity; the other groups need at least one. "Drawings and anime" needs the 5-class model.
 
-Smart Search's model is not used for Sift any more, and Sift does not need Smart Search to be set up.
+The rules are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt), the models and their download addresses in [`SiftModels.kt`](app/src/main/java/com/inferno/gallery/sift/SiftModels.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be. Every download is checked against a fixed SHA-256 before it is used. Where a model's author published no ONNX file, Sift uses a conversion published by someone else on Hugging Face; [`LICENSES.md`](LICENSES.md) names each one.
+
+After switching models on or off, use "Scan everything again" so old results are redone with the new set.
 
 ### How good is it
 
-- The classifier's author reports 93% accuracy on their own test set. We did not repeat that measurement.
-- Our own check, on a computer with the same model files: 60 ordinary photos (landscapes, cities, objects, portraits, weddings, families). 59 were left alone. One wedding close-up of a clothed couple was called "porn" by the classifier; because the detector saw no bare skin it lands in Suggestive, not Explicit.
-- Classical nude statues: the Venus de Milo is flagged as explicit on Balanced, Michelangelo's David only on Strict.
-- We have **not** run it on real adult photos ourselves, and the app has not been run on a phone yet.
+- Our own check, on a computer with the same model files: 60 ordinary photos (landscapes, cities, objects, portraits, weddings, families). With the default settings all 60 were left alone, whether one, two or all five optional models were on.
+- One of them, a clothed wedding close-up, is called "porn" by the 5-class model. With only that model on it shows up under "Couples and intimate" if you switch that group on. With all five on it is left alone, because the other four say it is fine.
+- Classical nude statues: the Venus de Milo is flagged as Nudity on Balanced, Michelangelo's David only on Strict.
+- We have **not** run it on real adult photos ourselves, and the app has not been run on a phone yet. The models' authors report their own accuracy on their model pages.
 - Videos are judged by up to six frames, so a short scene can be missed.
-- Every photo goes through both models, so the first scan of a big library takes a while.
+- Every photo goes through every model that is on. All five together are several times slower than one, and need a phone with plenty of memory.
 
 It can be wrong in both directions. Always review before deleting.
 

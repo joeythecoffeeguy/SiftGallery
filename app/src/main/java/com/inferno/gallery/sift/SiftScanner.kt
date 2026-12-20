@@ -32,28 +32,35 @@ data class SiftItem(
 )
 
 data class SiftResults(
-    val explicit: List<SiftItem> = emptyList(),
-    val suggestive: List<SiftItem> = emptyList(),
+    val byLabel: Map<SiftLabel, List<SiftItem>> = emptyMap(),
     val scannedCount: Int = 0
-)
+) {
+    fun of(label: SiftLabel): List<SiftItem> = byLabel[label].orEmpty()
+}
 
 data class SiftFolder(val count: Int = 0, val bytes: Long = 0L)
 
 /**
  * Looks at every photo and video once and remembers what it found.
  *
- * Each photo, and several frames of each video, goes through Sift's two models
- * (see [SiftModels]). Files already checked are skipped until they change.
+ * Each photo, and several frames of each video, goes through the nudity detector and
+ * every classifier that is switched on (see [SiftModels]). Files already checked are skipped until they change.
  * It only labels. It never moves or deletes anything by itself.
  */
 object SiftScanner {
     private const val TAG = "SiftScanner"
 
-    /** Album names used when the person sorts the flagged items into folders. */
-    const val FOLDER_EXPLICIT = "Sift Explicit"
-    const val FOLDER_SUGGESTIVE = "Sift Suggestive"
+    /** The groups, in the order they are shown. */
+    val LABELS = listOf(SiftLabel.SEXUAL, SiftLabel.NUDITY, SiftLabel.UNDERWEAR, SiftLabel.INTIMATE, SiftLabel.DRAWN)
 
-    enum class Problem { NONE, MODEL_MISSING, FAILED }
+    /** Albums made by earlier test builds. Still listed when they hold something. */
+    val OLD_FOLDERS = listOf("Sift Explicit", "Sift Suggestive")
+
+    private const val PREFS = "sift"
+    private const val KEY_COUPLES = "couples"
+    private const val KEY_SCANNED_WITH = "scanned_with"
+
+    enum class Problem { NONE, FAILED }
 
     data class State(
         val running: Boolean = false,
@@ -71,14 +78,35 @@ object SiftScanner {
     @Volatile
     private var job: Job? = null
 
+    /** Album name used when the person sorts a group into its folder. */
     fun folderFor(label: SiftLabel): String? = when (label) {
-        SiftLabel.EXPLICIT -> FOLDER_EXPLICIT
-        SiftLabel.SUGGESTIVE -> FOLDER_SUGGESTIVE
+        SiftLabel.SEXUAL -> "Sift Sexual"
+        SiftLabel.NUDITY -> "Sift Nudity"
+        SiftLabel.UNDERWEAR -> "Sift Underwear"
+        SiftLabel.INTIMATE -> "Sift Couples"
+        SiftLabel.DRAWN -> "Sift Drawings"
         SiftLabel.FINE -> null
     }
 
-    fun isSiftFolder(bucket: String?): Boolean =
-        bucket == FOLDER_EXPLICIT || bucket == FOLDER_SUGGESTIVE
+    val FOLDERS: List<String> = LABELS.mapNotNull { folderFor(it) }
+
+    fun isSiftFolder(bucket: String?): Boolean = bucket != null && (bucket in FOLDERS || bucket in OLD_FOLDERS)
+
+    /** Couple photos (flagged, but nobody undressed) are left alone unless this is on. */
+    fun includeCouples(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_COUPLES, false)
+
+    fun setIncludeCouples(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_COUPLES, on).apply()
+        bumpRevision()
+    }
+
+    /** True when saved results were made with a different set of models than is on now. */
+    fun modelsChanged(context: Context): Boolean {
+        val used = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SCANNED_WITH, null)
+            ?: return false
+        return used != SiftModels.signature(SiftModels.active(context))
+    }
 
     fun bumpRevision() {
         _state.value = _state.value.let { it.copy(revision = it.revision + 1) }
@@ -104,25 +132,32 @@ object SiftScanner {
         }
     }
 
-    private var downloadJob: Job? = null
+    private val downloadJobs = HashMap<SiftModel, Job>()
 
-    /** Fetches the classifier in the background; progress is in [SiftModels.download]. */
-    fun downloadModel(context: Context) {
+    /** Fetches a classifier in the background; progress is in [SiftModels.downloads]. */
+    @Synchronized
+    fun downloadModel(context: Context, model: SiftModel) {
         val app = context.applicationContext
-        downloadJob = scope.launch {
-            SiftModels.downloadClassifier(app)
+        downloadJobs[model] = scope.launch {
+            SiftModels.download(app, model)
             bumpRevision()
         }
     }
 
-    fun cancelDownload() {
-        downloadJob?.cancel()
+    @Synchronized
+    fun cancelDownload(model: SiftModel) {
+        downloadJobs.remove(model)?.cancel()
     }
 
-    /** Deletes the downloaded model; not while a scan is using it. */
-    fun deleteModel(context: Context) {
+    /** Deletes a downloaded model; not while a scan is using it. */
+    fun deleteModel(context: Context, model: SiftModel) {
         if (_state.value.running) return
-        SiftModels.deleteClassifier(context.applicationContext)
+        SiftModels.delete(context.applicationContext, model)
+        bumpRevision()
+    }
+
+    fun setModelEnabled(context: Context, model: SiftModel, enabled: Boolean) {
+        SiftModels.setEnabled(context.applicationContext, model, enabled)
         bumpRevision()
     }
 
@@ -131,15 +166,18 @@ object SiftScanner {
     }
 
     private suspend fun run(context: Context, rescanEverything: Boolean) {
-        if (!SiftModels.isReady(context)) {
-            _state.value = _state.value.copy(problem = Problem.MODEL_MISSING)
-            return
-        }
+        val active = SiftModels.active(context)
+        val signature = SiftModels.signature(active)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _state.value = _state.value.copy(running = true, done = 0, total = 0, problem = Problem.NONE)
 
         val db = DatabaseProvider.getDatabase(context)
         val store = SiftStore.get(context)
         if (rescanEverything) store.clear()
+        // Results are only comparable when they were made with the same models.
+        if (rescanEverything || withContext(Dispatchers.IO) { store.all().isEmpty() }) {
+            prefs.edit().putString(KEY_SCANNED_WITH, signature).apply()
+        }
 
         val media = withContext(Dispatchers.IO) {
             db.mediaDao().getAllMedia().filter { it.bucketName != BucketNames.TRASH }
@@ -156,7 +194,7 @@ object SiftScanner {
         if (todo.isEmpty()) return
 
         val pending = ArrayList<SiftStore.Row>(64)
-        val models = withContext(Dispatchers.Default) { SiftModels.Session(context) }
+        val models = withContext(Dispatchers.Default) { SiftModels.Session(context, active) }
         try {
             for ((index, m) in todo.withIndex()) {
                 kotlin.coroutines.coroutineContext.ensureActive()
@@ -169,8 +207,8 @@ object SiftScanner {
                     null
                 }
                 // An unreadable file is saved as "fine" so it is not tried again on every scan.
-                val s = scores ?: SiftClassifier.Scores(0f, 0f)
-                pending += SiftStore.Row(m.id, s.explicit, s.suggestive, m.dateModified, m.size, false)
+                val s = scores ?: SiftClassifier.Scores()
+                pending += SiftStore.Row(m.id, s, m.dateModified, m.size, false)
                 if (pending.size >= 20) {
                     val batch = ArrayList(pending)
                     pending.clear()
@@ -266,27 +304,22 @@ object SiftScanner {
     /** Flagged items that are still where they were (not yet sorted, not in the trash). */
     suspend fun results(context: Context, sensitivity: SiftSensitivity): SiftResults = withContext(Dispatchers.IO) {
         val rows = SiftStore.get(context).all()
+        val couples = includeCouples(context)
         val flagged = rows.filter { !it.cleared }
-            .map { it to SiftClassifier.label(SiftClassifier.Scores(it.explicit, it.suggestive), sensitivity) }
+            .map { it to SiftClassifier.label(it.scores, sensitivity, couples) }
             .filter { it.second != SiftLabel.FINE }
         if (flagged.isEmpty()) return@withContext SiftResults(scannedCount = rows.size)
         val media = DatabaseProvider.getDatabase(context).mediaDao()
             .getMediaByIdsListChunked(flagged.map { it.first.mediaId })
             .associateBy { it.id }
-        val explicit = ArrayList<SiftItem>()
-        val suggestive = ArrayList<SiftItem>()
+        val out = HashMap<SiftLabel, ArrayList<SiftItem>>()
         for ((row, label) in flagged) {
             val m = media[row.mediaId] ?: continue
             if (m.bucketName == BucketNames.TRASH || isSiftFolder(m.bucketName)) continue
-            val item = SiftItem(
-                m.id, Uri.parse(m.uriString), m.isVideo, m.size,
-                SiftClassifier.Scores(row.explicit, row.suggestive)
-            )
-            if (label == SiftLabel.EXPLICIT) explicit += item else suggestive += item
+            out.getOrPut(label) { ArrayList() } += SiftItem(m.id, Uri.parse(m.uriString), m.isVideo, m.size, row.scores)
         }
-        explicit.sortByDescending { it.scores.explicit }
-        suggestive.sortByDescending { it.scores.flagged }
-        SiftResults(explicit, suggestive, rows.size)
+        for ((label, list) in out) list.sortByDescending { it.scores.of(label) }
+        SiftResults(out, rows.size)
     }
 
     suspend fun folder(context: Context, bucket: String): SiftFolder = withContext(Dispatchers.IO) {

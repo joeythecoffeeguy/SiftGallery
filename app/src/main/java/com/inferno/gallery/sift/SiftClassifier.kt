@@ -1,7 +1,19 @@
 package com.inferno.gallery.sift
 
 /** What Sift thinks a photo or video is. */
-enum class SiftLabel { FINE, SUGGESTIVE, EXPLICIT }
+enum class SiftLabel { FINE, SEXUAL, NUDITY, UNDERWEAR, INTIMATE, DRAWN }
+
+/** How a classifier model answers, so its answer can be turned into a vote. */
+enum class SiftVoteKind {
+    /** drawings, hentai, neutral, porn, sexy */
+    FIVE_CLASS,
+    /** normal, nsfw */
+    NSFW_SECOND,
+    /** nsfw, normal */
+    NSFW_FIRST,
+    /** neutral, low, medium, high */
+    FOUR_LEVELS
+}
 
 /** How sure Sift must be before it flags something. A lower bar flags more. */
 enum class SiftSensitivity(val threshold: Float) {
@@ -11,12 +23,12 @@ enum class SiftSensitivity(val threshold: Float) {
 }
 
 /**
- * Turns the raw answers of Sift's two models into one label.
+ * Turns the raw answers of Sift's models into one label.
  *
- * 1. A nudity detector (NudeNet 320n) that finds exposed body parts in the picture.
- * 2. An adult-content classifier (ViT, five classes: drawings, hentai, neutral, porn, sexy).
+ * - A nudity detector (NudeNet 320n) finds exposed body parts. It is always used.
+ * - Any number of adult-content classifiers each give a vote. Their votes are averaged, so one
+ *   model that is wrong alone does not flag a photo when the others disagree.
  *
- * Both are trained for this job. Everything runs on the phone.
  * This object is plain maths with no Android classes, so it can be unit tested.
  */
 object SiftClassifier {
@@ -69,10 +81,29 @@ object SiftClassifier {
     /** What the detector saw: the strongest nude part, and the strongest sign of bare skin. */
     data class Parts(val nude: Float, val bareSkin: Float)
 
-    /** Share of the decision that went to "explicit" and to "suggestive", each 0..1. */
-    data class Scores(val explicit: Float, val suggestive: Float) {
-        val flagged: Float get() = (explicit + suggestive).coerceAtMost(1f)
+    /** One classifier's opinion: [hard] = adult for sure, [mild] = at least revealing. Both 0..1. */
+    data class Vote(val hard: Float, val mild: Float)
+
+    /** How strongly a picture belongs to each group, each 0..1. */
+    data class Scores(
+        val sexual: Float = 0f,
+        val nudity: Float = 0f,
+        val underwear: Float = 0f,
+        val intimate: Float = 0f,
+        val drawn: Float = 0f
+    ) {
+        fun of(label: SiftLabel): Float = when (label) {
+            SiftLabel.SEXUAL -> sexual
+            SiftLabel.NUDITY -> nudity
+            SiftLabel.UNDERWEAR -> underwear
+            SiftLabel.INTIMATE -> intimate
+            SiftLabel.DRAWN -> drawn
+            SiftLabel.FINE -> 0f
+        }
     }
+
+    /** With no private part showing, classifiers must be this much surer to call it sexual. */
+    private const val NO_PRIVATE_PART_FACTOR = 0.6f
 
     /** [strongest] holds, per detector label, the strongest detection in the picture. */
     fun parts(strongest: FloatArray): Parts {
@@ -96,35 +127,82 @@ object SiftClassifier {
         return FloatArray(logits.size) { (e[it] / sum).toFloat() }
     }
 
+    /** Turns one classifier's answer (shares that add up to 1) into a vote. */
+    fun vote(kind: SiftVoteKind, p: FloatArray): Vote {
+        fun at(i: Int) = p.getOrElse(i) { 0f }
+        val vote = when (kind) {
+            SiftVoteKind.FIVE_CLASS -> Vote(at(CLASS_PORN) + at(CLASS_HENTAI), at(CLASS_PORN) + at(CLASS_HENTAI) + at(CLASS_SEXY))
+            SiftVoteKind.NSFW_SECOND -> Vote(at(1), at(1))
+            SiftVoteKind.NSFW_FIRST -> Vote(at(0), at(0))
+            SiftVoteKind.FOUR_LEVELS -> Vote(at(2) + at(3), at(1) + at(2) + at(3))
+        }
+        return Vote(vote.hard.coerceIn(0f, 1f), vote.mild.coerceIn(0f, 1f))
+    }
+
     /**
-     * Explicit when the detector finds a nude part, or the classifier says hentai, or the
-     * classifier says porn and the detector at least sees bare skin.
+     * Puts the detector and the classifiers together.
      *
-     * "Porn" with no bare skin anywhere is kept, but only as suggestive: in tests the
-     * classifier called a clothed couple porn, and the detector is what caught that.
+     * - Nudity: the detector found an exposed private part.
+     * - Sexual: the classifiers agree it is adult, and the detector found bare skin.
+     * - Underwear: the classifiers find it revealing, and there is bare skin but nothing private.
+     * - Intimate: the classifiers flag it, but the detector sees nobody undressed (couples,
+     *   kissing, a pose). In tests this is where a clothed wedding photo landed.
+     * - Drawn: the five-class model says it is adult drawn art, or it is a drawing and the
+     *   other signals flag it.
+     *
+     * [fiveClass] is the five-class model's answer when that model is in use, else null.
      */
-    fun combine(classes: FloatArray, parts: Parts): Scores {
-        val porn = classes.getOrElse(CLASS_PORN) { 0f }
-        val hentai = classes.getOrElse(CLASS_HENTAI) { 0f }
-        val sexy = classes.getOrElse(CLASS_SEXY) { 0f }
-        val pornCounts = parts.bareSkin >= MIN_DETECTION
-        val explicit = maxOf(parts.nude, hentai, if (pornCounts) porn + hentai else 0f).coerceIn(0f, 1f)
-        val flagged = maxOf(explicit, porn + hentai + sexy).coerceIn(0f, 1f)
-        return Scores(explicit, flagged - explicit)
+    fun combine(parts: Parts, votes: List<Vote>, fiveClass: FloatArray?, otherVotes: List<Vote> = emptyList()): Scores {
+        val hard = if (votes.isEmpty()) 0f else votes.sumOf { it.hard.toDouble() }.toFloat() / votes.size
+        val mild = if (votes.isEmpty()) 0f else votes.sumOf { it.mild.toDouble() }.toFloat() / votes.size
+        val sexual = hard * when {
+            parts.nude > 0f -> 1f
+            parts.bareSkin > 0f -> NO_PRIVATE_PART_FACTOR
+            else -> 0f
+        }
+        var drawn = 0f
+        if (fiveClass != null) {
+            val hentai = fiveClass.getOrElse(CLASS_HENTAI) { 0f }
+            val drawings = fiveClass.getOrElse(CLASS_DRAWINGS) { 0f }
+            drawn = hentai
+            if (hentai + drawings >= 0.5f) {
+                val others = if (otherVotes.isEmpty()) 0f
+                else otherVotes.sumOf { it.hard.toDouble() }.toFloat() / otherVotes.size
+                drawn = maxOf(drawn, parts.nude, others)
+            }
+        }
+        return Scores(
+            sexual = sexual.coerceIn(0f, 1f),
+            nudity = parts.nude.coerceIn(0f, 1f),
+            underwear = if (parts.bareSkin > 0f) mild.coerceIn(0f, 1f) else 0f,
+            intimate = if (parts.bareSkin > 0f) 0f else mild.coerceIn(0f, 1f),
+            drawn = drawn.coerceIn(0f, 1f)
+        )
     }
 
-    /** A video is judged by its worst frame. */
+    /** A video is judged by its worst frame, group by group. */
     fun combineFrames(frames: List<Scores>): Scores {
-        if (frames.isEmpty()) return Scores(0f, 0f)
-        val explicit = frames.maxOf { it.explicit }
-        val flagged = frames.maxOf { it.flagged }
-        return Scores(explicit, (flagged - explicit).coerceAtLeast(0f))
+        if (frames.isEmpty()) return Scores()
+        return Scores(
+            sexual = frames.maxOf { it.sexual },
+            nudity = frames.maxOf { it.nudity },
+            underwear = frames.maxOf { it.underwear },
+            intimate = frames.maxOf { it.intimate },
+            drawn = frames.maxOf { it.drawn }
+        )
     }
 
-    fun label(scores: Scores, sensitivity: SiftSensitivity): SiftLabel = when {
-        scores.explicit >= sensitivity.threshold -> SiftLabel.EXPLICIT
-        scores.flagged >= sensitivity.threshold -> SiftLabel.SUGGESTIVE
-        else -> SiftLabel.FINE
+    /** The first group, strongest kind first, that passes the bar. */
+    fun label(scores: Scores, sensitivity: SiftSensitivity, includeIntimate: Boolean): SiftLabel {
+        val t = sensitivity.threshold
+        return when {
+            scores.drawn >= t -> SiftLabel.DRAWN
+            scores.sexual >= t -> SiftLabel.SEXUAL
+            scores.nudity >= t -> SiftLabel.NUDITY
+            scores.underwear >= t -> SiftLabel.UNDERWEAR
+            includeIntimate && scores.intimate >= t -> SiftLabel.INTIMATE
+            else -> SiftLabel.FINE
+        }
     }
 
     /** Where in a video to look, as shares of its length. Short clips get fewer looks. */

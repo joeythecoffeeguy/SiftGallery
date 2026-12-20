@@ -1354,7 +1354,8 @@ fun MainAppLayout(
             ) {
                 SiftScreen(
                     viewModel = viewModel,
-                    onNavigateBack = { nestedNavController.popBackStackSafely() }
+                    onNavigateBack = { nestedNavController.popBackStackSafely() },
+                    onOpenModels = { navigateToSettingsSection("Smart Search & OCR") }
                 )
             }
 

@@ -7,9 +7,16 @@
 - **Source:** https://github.com/notAI-tech/NudeNet
 - **License:** AGPL-3.0 according to the repository (the PyPI package says MIT). GPLv3 section 13 allows combining with AGPL-3.0 work; the model file itself stays under its own licence.
 
-### NSFW image detector (ViT, 5 classes)
-- **File:** not bundled; downloaded on first use from https://huggingface.co/onnx-community/nsfw-image-detector-ONNX (`onnx/model_quantized.onnx`, commit `6626debca038a8f7aa1729b1eaee3bd4eb929ad6`, SHA-256 `10354606f3442d24308c0a37d1fd6205ab7ce7bf31669e186a4fc5cf7f51b455`)
-- **Original model:** https://huggingface.co/LukeJacob2023/nsfw-image-detector, Apache-2.0. The ONNX repository carries no licence text of its own; that it is a conversion of this model is our reading of the identical labels and size.
+### Optional classifiers
+None of these is bundled. Each is downloaded on request from Hugging Face at a fixed commit and checked by SHA-256; the exact addresses and checksums are in `app/src/main/java/com/inferno/gallery/sift/SiftModels.kt`.
+
+| Model | Original, licence | ONNX file used |
+|---|---|---|
+| NSFW detector (5 classes) | LukeJacob2023/nsfw-image-detector, Apache-2.0 | onnx-community/nsfw-image-detector-ONNX, `onnx/model_quantized.onnx`. That repository has no licence text; that it is a conversion of this model is our reading of the identical labels and size. |
+| Falconsai NSFW detection | Falconsai/nsfw_image_detection, Apache-2.0 | onnx-community/nsfw_image_detection-ONNX, `onnx/model_quantized.onnx` |
+| AdamCodd NSFW detector | AdamCodd/vit-base-nsfw-detector, Apache-2.0 | the author's own `onnx/model_quantized.onnx` |
+| Freepik NSFW detector | Freepik/nsfw_image_detector, MIT | doppeltilde/nsfw_image_detector-ONNX, `onnx/model_quantized.onnx` (a third-party conversion that names Freepik's model as its base) |
+| Marqo NSFW detection | Marqo/nsfw-image-detection-384, Apache-2.0 | ICIJ/nsfw-image-detection-384-onnx, `marqo-nsfw-384.onnx` (Apache-2.0) |
 
 ---
 

@@ -24,57 +24,134 @@ import java.nio.FloatBuffer
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
+/** A downloadable adult-content classifier. The person picks which ones Sift uses. */
+enum class SiftModel(
+    val id: String,
+    val title: String,
+    val fileName: String,
+    val url: String,
+    val sha256: String,
+    val bytes: Long,
+    val inputSize: Int,
+    val kind: SiftVoteKind,
+    val sizeText: String,
+    val architecture: String,
+    val license: String,
+    val links: List<Pair<String, String>>
+) {
+    FIVE_CLASS(
+        "five", "NSFW detector (5 classes)", "nsfw_vit_q8.onnx",
+        "https://huggingface.co/onnx-community/nsfw-image-detector-ONNX/resolve/6626debca038a8f7aa1729b1eaee3bd4eb929ad6/onnx/model_quantized.onnx",
+        "10354606f3442d24308c0a37d1fd6205ab7ce7bf31669e186a4fc5cf7f51b455", 87_348_425L, 224,
+        SiftVoteKind.FIVE_CLASS, "87 MB", "ViT-B/16, 224 px, 8-bit", "Apache-2.0 (LukeJacob2023)",
+        listOf(
+            "ONNX build (HF)" to "https://huggingface.co/onnx-community/nsfw-image-detector-ONNX",
+            "Model Card" to "https://huggingface.co/LukeJacob2023/nsfw-image-detector"
+        )
+    ),
+    FALCONSAI(
+        "falcon", "Falconsai NSFW detection", "falconsai_vit_q8.onnx",
+        "https://huggingface.co/onnx-community/nsfw_image_detection-ONNX/resolve/1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5/onnx/model_quantized.onnx",
+        "d9afb1e057104e6cc8616d174f0f6a8b8b0389c839eea7d5efa4bdf1a77efd27", 87_333_629L, 224,
+        SiftVoteKind.NSFW_SECOND, "87 MB", "ViT-B/16, 224 px, 8-bit", "Apache-2.0 (Falconsai)",
+        listOf(
+            "ONNX build (HF)" to "https://huggingface.co/onnx-community/nsfw_image_detection-ONNX",
+            "Model Card" to "https://huggingface.co/Falconsai/nsfw_image_detection"
+        )
+    ),
+    ADAMCODD(
+        "adam", "AdamCodd NSFW detector", "adamcodd_vit384_q8.onnx",
+        "https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/8587de998f441aac03fdd57a85d2e4cb808c7d64/onnx/model_quantized.onnx",
+        "432763a6899ebc418c55f784b98f90565e5fc694c778d2ffcb0294b12f6a7404", 88_500_985L, 384,
+        SiftVoteKind.NSFW_SECOND, "89 MB", "ViT-B/16, 384 px, 8-bit", "Apache-2.0 (AdamCodd)",
+        listOf("Model Card" to "https://huggingface.co/AdamCodd/vit-base-nsfw-detector")
+    ),
+    FREEPIK(
+        "freepik", "Freepik NSFW detector (4 levels)", "freepik_eva448_q8.onnx",
+        "https://huggingface.co/doppeltilde/nsfw_image_detector-ONNX/resolve/ee48dc9aac238b7496f5e5f41a5a726022e249ed/onnx/model_quantized.onnx",
+        "b0063a2e02ca65d11b09914841df4354a8140d80265a583e09e61ea2c826d29d", 90_543_085L, 448,
+        SiftVoteKind.FOUR_LEVELS, "91 MB", "EVA02-B/14, 448 px, 8-bit", "MIT (Freepik)",
+        listOf(
+            "ONNX build (HF)" to "https://huggingface.co/doppeltilde/nsfw_image_detector-ONNX",
+            "Model Card" to "https://huggingface.co/Freepik/nsfw_image_detector"
+        )
+    ),
+    MARQO(
+        "marqo", "Marqo NSFW detection (small)", "marqo_vit384.onnx",
+        "https://huggingface.co/ICIJ/nsfw-image-detection-384-onnx/resolve/4f63fac119fb24a9d98393e57549b1427530ca52/marqo-nsfw-384.onnx",
+        "50256dde930a4ceeb8953246ba7345158e02cc0a201a173402ab3e6e3a76f40a", 22_450_955L, 384,
+        SiftVoteKind.NSFW_FIRST, "22 MB", "ViT-Tiny/16, 384 px", "Apache-2.0 (Marqo)",
+        listOf(
+            "ONNX build (HF)" to "https://huggingface.co/ICIJ/nsfw-image-detection-384-onnx",
+            "Model Card" to "https://huggingface.co/Marqo/nsfw-image-detection-384"
+        )
+    )
+}
+
 /**
- * Sift's two models.
+ * Sift's models.
  *
- * - Nudity detector: NudeNet 320n by notAI-tech. Small, so it ships inside the app.
- * - Adult-content classifier: nsfw-image-detector (ViT-base, 5 classes) by LukeJacob2023, in the
- *   8-bit ONNX build published by onnx-community. 87 MB, downloaded once and checked by SHA-256.
+ * - Nudity detector: NudeNet 320n by notAI-tech. Small, so it ships inside the app and is
+ *   always used.
+ * - Adult-content classifiers ([SiftModel]): optional. Each is downloaded once, checked by
+ *   SHA-256, and can be switched on and off. Sift averages the ones that are on.
  */
 object SiftModels {
     private const val TAG = "SiftModels"
+    private const val PREFS = "sift"
 
     const val DETECTOR_ASSET = "models/nudenet_320n.onnx"
     private const val DETECTOR_SIZE = 320
 
-    const val CLASSIFIER_URL =
-        "https://huggingface.co/onnx-community/nsfw-image-detector-ONNX/resolve/" +
-            "6626debca038a8f7aa1729b1eaee3bd4eb929ad6/onnx/model_quantized.onnx"
-    const val CLASSIFIER_SHA256 = "10354606f3442d24308c0a37d1fd6205ab7ce7bf31669e186a4fc5cf7f51b455"
-    const val CLASSIFIER_BYTES = 87_348_425L
-    private const val CLASSIFIER_FILE = "nsfw_vit_q8.onnx"
-    private const val CLASSIFIER_SIZE = 224
-
     data class Download(val running: Boolean = false, val percent: Int = 0, val failed: Boolean = false)
 
-    private val _download = MutableStateFlow(Download())
-    val download: StateFlow<Download> = _download.asStateFlow()
+    private val _downloads = MutableStateFlow<Map<SiftModel, Download>>(emptyMap())
+    val downloads: StateFlow<Map<SiftModel, Download>> = _downloads.asStateFlow()
 
-    private fun classifierFile(context: Context) =
-        File(File(context.filesDir, "sift_models").apply { mkdirs() }, CLASSIFIER_FILE)
-
-    fun isReady(context: Context): Boolean =
-        classifierFile(context).let { it.exists() && it.length() == CLASSIFIER_BYTES }
-
-    /** Removes the downloaded classifier. Sift asks for it again the next time it is needed. */
-    fun deleteClassifier(context: Context) {
-        if (_download.value.running) return
-        classifierFile(context).delete()
-        _download.value = Download()
+    private fun setDownload(model: SiftModel, d: Download) {
+        synchronized(this) { _downloads.value = _downloads.value + (model to d) }
     }
 
-    /** Downloads the classifier. Safe to call again; it does nothing when the file is there. */
-    suspend fun downloadClassifier(context: Context) = withContext(Dispatchers.IO) {
-        if (isReady(context) || _download.value.running) return@withContext
-        _download.value = Download(running = true)
-        val target = classifierFile(context)
-        val temp = File(target.parentFile, "$CLASSIFIER_FILE.tmp")
+    private fun file(context: Context, model: SiftModel) =
+        File(File(context.filesDir, "sift_models").apply { mkdirs() }, model.fileName)
+
+    fun isReady(context: Context, model: SiftModel): Boolean =
+        file(context, model).let { it.exists() && it.length() == model.bytes }
+
+    fun isEnabled(context: Context, model: SiftModel): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("model_${model.id}", true)
+
+    fun setEnabled(context: Context, model: SiftModel, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("model_${model.id}", enabled).apply()
+    }
+
+    /** The classifiers a scan will use: downloaded and switched on. */
+    fun active(context: Context): List<SiftModel> =
+        SiftModel.entries.filter { isReady(context, it) && isEnabled(context, it) }
+
+    /** Names the set of models, so Sift can tell when old results were made with another set. */
+    fun signature(models: List<SiftModel>): String = "nudenet+" + models.joinToString("+") { it.id }
+
+    /** Removes a downloaded classifier. */
+    fun delete(context: Context, model: SiftModel) {
+        if (_downloads.value[model]?.running == true) return
+        file(context, model).delete()
+        setDownload(model, Download())
+    }
+
+    /** Downloads one classifier. Safe to call again; it does nothing when the file is there. */
+    suspend fun download(context: Context, model: SiftModel) = withContext(Dispatchers.IO) {
+        if (isReady(context, model) || _downloads.value[model]?.running == true) return@withContext
+        setDownload(model, Download(running = true))
+        val target = file(context, model)
+        val temp = File(target.parentFile, "${model.fileName}.tmp")
         try {
             val client = OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .build()
-            val request = Request.Builder().url(CLASSIFIER_URL)
+            val request = Request.Builder().url(model.url)
                 .header("User-Agent", "SiftGallery-ModelDownloader/1.0").build()
             val digest = MessageDigest.getInstance("SHA-256")
             client.newCall(request).execute().use { response ->
@@ -92,69 +169,89 @@ object SiftModels {
                             output.write(buffer, 0, n)
                             digest.update(buffer, 0, n)
                             done += n
-                            val percent = ((done * 100) / CLASSIFIER_BYTES).toInt().coerceIn(0, 100)
+                            val percent = ((done * 100) / model.bytes).toInt().coerceIn(0, 100)
                             if (percent != lastPercent) {
                                 lastPercent = percent
-                                _download.value = Download(running = true, percent = percent)
+                                setDownload(model, Download(running = true, percent = percent))
                             }
                         }
                     }
                 }
             }
             val sha = digest.digest().joinToString("") { "%02x".format(it) }
-            if (!sha.equals(CLASSIFIER_SHA256, ignoreCase = true)) {
+            if (!sha.equals(model.sha256, ignoreCase = true)) {
                 throw java.io.IOException("The downloaded model failed its checksum")
             }
             if (target.exists()) target.delete()
             if (!temp.renameTo(target)) throw java.io.IOException("Could not save the model")
-            _download.value = Download(percent = 100)
+            setDownload(model, Download(percent = 100))
         } catch (e: kotlinx.coroutines.CancellationException) {
             temp.delete()
-            _download.value = Download()
+            setDownload(model, Download())
             throw e
         } catch (t: Throwable) {
-            Log.e(TAG, "Model download failed", t)
+            Log.e(TAG, "Model download failed: ${model.id}", t)
             temp.delete()
-            _download.value = Download(failed = true)
+            setDownload(model, Download(failed = true))
         }
     }
 
-    /** Both models loaded and ready. Use from one thread at a time, and close when done. */
-    class Session(context: Context) : AutoCloseable {
+    /** The detector plus the given classifiers, loaded and ready. Close it when the scan ends. */
+    class Session(context: Context, val models: List<SiftModel>) : AutoCloseable {
         private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
         private val detector: OrtSession
-        private val classifier: OrtSession
+        private val classifiers = ArrayList<Pair<SiftModel, OrtSession>>()
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
         private val detectorPixels = IntArray(DETECTOR_SIZE * DETECTOR_SIZE)
         private val detectorInput = FloatArray(3 * DETECTOR_SIZE * DETECTOR_SIZE)
-        private val classifierPixels = IntArray(CLASSIFIER_SIZE * CLASSIFIER_SIZE)
-        private val classifierInput = FloatArray(3 * CLASSIFIER_SIZE * CLASSIFIER_SIZE)
+        private val pixelBuffers = HashMap<Int, IntArray>()
+        private val inputBuffers = HashMap<Int, FloatArray>()
 
         init {
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
-            fun options() = OrtSession.SessionOptions().apply {
+            fun options(saveMemory: Boolean) = OrtSession.SessionOptions().apply {
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
                 setIntraOpNumThreads(threads)
                 setInterOpNumThreads(1)
                 addConfigEntry("session.intra_op.allow_spinning", "0")
+                if (saveMemory) {
+                    // Several large models are open at once; give memory back between pictures.
+                    setCPUArenaAllocator(false)
+                    setMemoryPatternOptimization(false)
+                }
             }
             val detectorBytes = context.assets.open(DETECTOR_ASSET).use { it.readBytes() }
-            detector = options().use { env.createSession(detectorBytes, it) }
-            classifier = try {
-                options().use { env.createSession(classifierFile(context).absolutePath, it) }
+            detector = options(false).use { env.createSession(detectorBytes, it) }
+            try {
+                for (m in models) {
+                    val session = options(models.size > 1).use {
+                        env.createSession(file(context, m).absolutePath, it)
+                    }
+                    classifiers += m to session
+                }
             } catch (t: Throwable) {
-                detector.close()
+                close()
                 throw t
             }
         }
 
         fun analyse(source: Bitmap): SiftClassifier.Scores {
             val bitmap = if (source.config == Bitmap.Config.HARDWARE) {
-                source.copy(Bitmap.Config.ARGB_8888, false) ?: return SiftClassifier.Scores(0f, 0f)
+                source.copy(Bitmap.Config.ARGB_8888, false) ?: return SiftClassifier.Scores()
             } else source
             return try {
-                SiftClassifier.combine(classify(bitmap), detect(bitmap))
+                val parts = detect(bitmap)
+                val votes = ArrayList<SiftClassifier.Vote>(classifiers.size)
+                val others = ArrayList<SiftClassifier.Vote>(classifiers.size)
+                var five: FloatArray? = null
+                for ((model, session) in classifiers) {
+                    val shares = classify(session, model.inputSize, bitmap)
+                    val vote = SiftClassifier.vote(model.kind, shares)
+                    votes += vote
+                    if (model.kind == SiftVoteKind.FIVE_CLASS) five = shares else others += vote
+                }
+                SiftClassifier.combine(parts, votes, five, others)
             } finally {
                 if (bitmap !== source) bitmap.recycle()
             }
@@ -200,17 +297,19 @@ object SiftModels {
             return SiftClassifier.parts(strongest)
         }
 
-        /** The classifier wants the whole picture squeezed to 224 by 224, values -1..1. */
-        private fun classify(bitmap: Bitmap): FloatArray {
-            val small = Bitmap.createScaledBitmap(bitmap, CLASSIFIER_SIZE, CLASSIFIER_SIZE, true)
+        /** Every classifier wants the whole picture squeezed to a square, values -1..1. */
+        private fun classify(session: OrtSession, size: Int, bitmap: Bitmap): FloatArray {
+            val pixels = pixelBuffers.getOrPut(size) { IntArray(size * size) }
+            val input = inputBuffers.getOrPut(size) { FloatArray(3 * size * size) }
+            val small = Bitmap.createScaledBitmap(bitmap, size, size, true)
             try {
-                fill(small, classifierPixels, classifierInput, CLASSIFIER_SIZE, mean = 0.5f, std = 0.5f)
+                fill(small, pixels, input, size, mean = 0.5f, std = 0.5f)
             } finally {
                 if (small !== bitmap) small.recycle()
             }
-            val shape = longArrayOf(1, 3, CLASSIFIER_SIZE.toLong(), CLASSIFIER_SIZE.toLong())
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(classifierInput), shape).use { tensor ->
-                classifier.run(mapOf(classifier.inputNames.first() to tensor)).use { result ->
+            val shape = longArrayOf(1, 3, size.toLong(), size.toLong())
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(input), shape).use { tensor ->
+                session.run(mapOf(session.inputNames.first() to tensor)).use { result ->
                     @Suppress("UNCHECKED_CAST")
                     val logits = (result[0].value as Array<FloatArray>)[0]
                     return SiftClassifier.softmax(logits)
@@ -231,7 +330,8 @@ object SiftModels {
 
         override fun close() {
             runCatching { detector.close() }
-            runCatching { classifier.close() }
+            for ((_, s) in classifiers) runCatching { s.close() }
+            classifiers.clear()
         }
     }
 }

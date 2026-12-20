@@ -2934,45 +2934,13 @@ fun SettingsScreen(
                                 )
                             )
 
-                            // ── Engine 5: Sift (NudeNet 320n + NSFW classifier) ──
+                            // ── Sift: the nudity detector is built in; each classifier is its own card ──
                             val siftContext = LocalContext.current
-                            val siftDownload by com.inferno.gallery.sift.SiftModels.download.collectAsState()
+                            val siftDownloads by com.inferno.gallery.sift.SiftModels.downloads.collectAsState()
                             val siftScan by com.inferno.gallery.sift.SiftScanner.state.collectAsState()
-                            val siftReady = remember(siftDownload, siftScan.revision) {
-                                com.inferno.gallery.sift.SiftModels.isReady(siftContext)
-                            }
-                            AiEngineSettingsCard(
+                            SettingsGroupCard(
                                 title = stringResource(R.string.ai_engine_sift_title),
-                                subtitle = stringResource(R.string.ai_engine_sift_sub),
-                                icon = ImageVector.vectorResource(R.drawable.ic_ms_shield),
-                                modelSizeText = "87 MB",
-                                enabled = true,
-                                downloaded = siftReady,
-                                downloading = siftDownload.running,
-                                downloadProgress = siftDownload.percent,
-                                isActive = false,
-                                isQueued = false,
-                                indexedCount = 0,
-                                totalCount = 0,
-                                pendingCount = 0,
-                                currentItemName = null,
-                                onToggleEnabled = onNavigateToSift,
-                                onStartDownload = { com.inferno.gallery.sift.SiftScanner.downloadModel(siftContext) },
-                                onCancelDownload = { com.inferno.gallery.sift.SiftScanner.cancelDownload() },
-                                onStartScan = {},
-                                onPauseScan = {},
-                                onOpenOverflow = onNavigateToSift,
-                                specs = listOf(
-                                    stringResource(R.string.ai_spec_architecture) to "NudeNet 320n (YOLOv8n) + ViT-B/16 NSFW classifier",
-                                    stringResource(R.string.ai_spec_size) to "12 MB built in + 87 MB",
-                                    stringResource(R.string.ai_spec_license) to "AGPL-3.0 (NudeNet) · Apache-2.0 (classifier)"
-                                ),
-                                links = listOf(
-                                    ModelLinkItem("NudeNet (GitHub)", "https://github.com/notAI-tech/NudeNet"),
-                                    ModelLinkItem("NSFW detector ONNX (HF)", "https://huggingface.co/onnx-community/nsfw-image-detector-ONNX"),
-                                    ModelLinkItem("Model Card", "https://huggingface.co/LukeJacob2023/nsfw-image-detector")
-                                ),
-                                extraItems = listOf(
+                                items = listOf(
                                     {
                                         ClickableSettingItem(
                                             title = stringResource(R.string.ai_sift_open),
@@ -2983,17 +2951,77 @@ fun SettingsScreen(
                                     },
                                     {
                                         ClickableSettingItem(
-                                            title = stringResource(R.string.ai_sift_delete_model),
-                                            subtitle = stringResource(R.string.ai_sift_delete_model_sub),
-                                            icon = ImageVector.vectorResource(R.drawable.ic_ms_delete),
-                                            enabled = !siftScan.running,
-                                            onClick = { com.inferno.gallery.sift.SiftScanner.deleteModel(siftContext) }
+                                            title = stringResource(R.string.ai_sift_detector),
+                                            subtitle = stringResource(R.string.ai_sift_detector_sub),
+                                            icon = ImageVector.vectorResource(R.drawable.ic_ms_check),
+                                            trailing = null,
+                                            onClick = {}
                                         )
                                     }
-                                ),
-                                showIndexingProgress = false,
-                                onDemandStatusText = stringResource(R.string.ai_sift_ready_status)
+                                )
                             )
+                            for (siftModel in com.inferno.gallery.sift.SiftModel.entries) { androidx.compose.runtime.key(siftModel) {
+                                val siftDownload = siftDownloads[siftModel] ?: com.inferno.gallery.sift.SiftModels.Download()
+                                val siftReady = remember(siftDownload, siftScan.revision) {
+                                    com.inferno.gallery.sift.SiftModels.isReady(siftContext, siftModel)
+                                }
+                                val siftOn = remember(siftScan.revision) {
+                                    com.inferno.gallery.sift.SiftModels.isEnabled(siftContext, siftModel)
+                                }
+                                AiEngineSettingsCard(
+                                    title = siftModel.title,
+                                    subtitle = stringResource(
+                                        when (siftModel) {
+                                            com.inferno.gallery.sift.SiftModel.FIVE_CLASS -> R.string.ai_sift_model_five_sub
+                                            com.inferno.gallery.sift.SiftModel.FALCONSAI -> R.string.ai_sift_model_falcon_sub
+                                            com.inferno.gallery.sift.SiftModel.ADAMCODD -> R.string.ai_sift_model_adam_sub
+                                            com.inferno.gallery.sift.SiftModel.FREEPIK -> R.string.ai_sift_model_freepik_sub
+                                            com.inferno.gallery.sift.SiftModel.MARQO -> R.string.ai_sift_model_marqo_sub
+                                        }
+                                    ),
+                                    icon = ImageVector.vectorResource(R.drawable.ic_ms_shield),
+                                    modelSizeText = siftModel.sizeText,
+                                    enabled = siftOn,
+                                    downloaded = siftReady,
+                                    downloading = siftDownload.running,
+                                    downloadProgress = siftDownload.percent,
+                                    isActive = false,
+                                    isQueued = false,
+                                    indexedCount = 0,
+                                    totalCount = 0,
+                                    pendingCount = 0,
+                                    currentItemName = null,
+                                    onToggleEnabled = {
+                                        com.inferno.gallery.sift.SiftScanner.setModelEnabled(siftContext, siftModel, !siftOn)
+                                    },
+                                    onStartDownload = { com.inferno.gallery.sift.SiftScanner.downloadModel(siftContext, siftModel) },
+                                    onCancelDownload = { com.inferno.gallery.sift.SiftScanner.cancelDownload(siftModel) },
+                                    onStartScan = {},
+                                    onPauseScan = {},
+                                    onOpenOverflow = onNavigateToSift,
+                                    specs = listOf(
+                                        stringResource(R.string.ai_spec_architecture) to siftModel.architecture,
+                                        stringResource(R.string.ai_spec_size) to siftModel.sizeText,
+                                        stringResource(R.string.ai_spec_license) to siftModel.license
+                                    ),
+                                    links = siftModel.links.map { ModelLinkItem(it.first, it.second) },
+                                    extraItems = listOf(
+                                        {
+                                            ClickableSettingItem(
+                                                title = stringResource(R.string.ai_sift_delete_model, siftModel.sizeText),
+                                                subtitle = stringResource(R.string.ai_sift_delete_model_sub),
+                                                icon = ImageVector.vectorResource(R.drawable.ic_ms_delete),
+                                                enabled = !siftScan.running,
+                                                onClick = { com.inferno.gallery.sift.SiftScanner.deleteModel(siftContext, siftModel) }
+                                            )
+                                        }
+                                    ),
+                                    showIndexingProgress = false,
+                                    onDemandStatusText = stringResource(
+                                        if (siftOn) R.string.ai_sift_ready_status else R.string.ai_sift_off_status
+                                    )
+                                )
+                            } }
 
                             SettingsGroupCard(
                                 title = stringResource(R.string.ai_indexing_schedule_title),

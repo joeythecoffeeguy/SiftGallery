@@ -95,39 +95,41 @@ private fun loadSensitivity(context: Context): SiftSensitivity {
 }
 
 /**
- * Sift: finds adult and suggestive photos and videos on the phone, sorts them into two albums
- * and lets the person delete a whole album in one go. Nothing here deletes without a tap and
+ * Sift: finds adult and suggestive photos and videos on the phone, sorts them into one album
+ * per group and lets the person delete a whole album in one go. Nothing here deletes without a tap and
  * a confirmation.
  */
 @Composable
 fun SiftScreen(
     viewModel: GalleryViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenModels: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scan by SiftScanner.state.collectAsState()
-    val download by SiftModels.download.collectAsState()
+    val downloads by SiftModels.downloads.collectAsState()
     val excluded by viewModel.excludedFolders.collectAsState()
 
     var sensitivity by remember { mutableStateOf(loadSensitivity(context)) }
     var results by remember { mutableStateOf(SiftResults()) }
-    var explicitFolder by remember { mutableStateOf(SiftFolder()) }
-    var suggestiveFolder by remember { mutableStateOf(SiftFolder()) }
+    var folders by remember { mutableStateOf<Map<String, SiftFolder>>(emptyMap()) }
+    var couples by remember { mutableStateOf(SiftScanner.includeCouples(context)) }
     var open by remember { mutableStateOf<SiftLabel?>(null) }
     var blurred by remember { mutableStateOf(true) }
     val selected = remember { mutableStateListOf<Long>() }
     var confirmMove by remember { mutableStateOf<SiftLabel?>(null) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
 
-    val modelReady = remember(download, scan.revision) { SiftModels.isReady(context) }
+    val activeModels = remember(downloads, scan.revision) { SiftModels.active(context) }
+    val modelsChanged = remember(downloads, scan.revision) { SiftScanner.modelsChanged(context) }
+    val allFolders = SiftScanner.FOLDERS + SiftScanner.OLD_FOLDERS
 
     LaunchedEffect(scan.revision, sensitivity) {
         results = SiftScanner.results(context, sensitivity)
-        explicitFolder = SiftScanner.folder(context, SiftScanner.FOLDER_EXPLICIT)
-        suggestiveFolder = SiftScanner.folder(context, SiftScanner.FOLDER_SUGGESTIVE)
-        val alive = (results.explicit + results.suggestive).mapTo(HashSet()) { it.id }
+        folders = allFolders.associateWith { SiftScanner.folder(context, it) }
+        val alive = results.byLabel.values.flatten().mapTo(HashSet()) { it.id }
         selected.removeAll { it !in alive }
     }
 
@@ -136,14 +138,23 @@ fun SiftScreen(
         selected.clear()
     }
 
-    val openItems = when (open) {
-        SiftLabel.EXPLICIT -> results.explicit
-        SiftLabel.SUGGESTIVE -> results.suggestive
-        else -> emptyList()
-    }
+    val openItems = open?.let { results.of(it) } ?: emptyList()
 
-    fun itemsOf(label: SiftLabel) = if (label == SiftLabel.EXPLICIT) results.explicit else results.suggestive
-    fun titleOf(label: SiftLabel) = if (label == SiftLabel.EXPLICIT) R.string.sift_explicit else R.string.sift_suggestive
+    fun itemsOf(label: SiftLabel) = results.of(label)
+    fun titleOf(label: SiftLabel) = when (label) {
+        SiftLabel.SEXUAL -> R.string.sift_sexual
+        SiftLabel.NUDITY -> R.string.sift_nudity
+        SiftLabel.UNDERWEAR -> R.string.sift_underwear
+        SiftLabel.INTIMATE -> R.string.sift_couples
+        else -> R.string.sift_drawn
+    }
+    fun subOf(label: SiftLabel) = when (label) {
+        SiftLabel.SEXUAL -> R.string.sift_sexual_sub
+        SiftLabel.NUDITY -> R.string.sift_nudity_sub
+        SiftLabel.UNDERWEAR -> R.string.sift_underwear_sub
+        SiftLabel.INTIMATE -> R.string.sift_couples_sub
+        else -> R.string.sift_drawn_sub
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -306,38 +317,6 @@ fun SiftScreen(
                 item(key = "scan") {
                     SiftCard {
                         when {
-                            !modelReady -> {
-                                Text(
-                                    stringResource(R.string.sift_model_needed),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                if (download.running) {
-                                    LinearProgressIndicator(
-                                        progress = { download.percent.coerceIn(0, 100) / 100f },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        stringResource(R.string.sift_model_downloading, download.percent),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    if (download.failed) {
-                                        Text(
-                                            stringResource(R.string.sift_model_failed),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(Modifier.height(8.dp))
-                                    }
-                                    Button(
-                                        onClick = { SiftScanner.downloadModel(context) },
-                                        shape = ShapeFull
-                                    ) { Text(stringResource(R.string.sift_model_download)) }
-                                }
-                            }
                             scan.running -> {
                                 Text(
                                     if (scan.total > 0) stringResource(R.string.sift_scanning, scan.done, scan.total)
@@ -393,6 +372,34 @@ fun SiftScreen(
                     }
                 }
 
+                item(key = "models") {
+                    SiftCard {
+                        Text(stringResource(R.string.sift_models), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (activeModels.isEmpty()) stringResource(R.string.sift_models_none)
+                            else stringResource(
+                                R.string.sift_models_some,
+                                activeModels.joinToString(", ") { it.title }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (modelsChanged && results.scannedCount > 0) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(R.string.sift_models_changed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        FilledTonalButton(onClick = onOpenModels, shape = ShapeFull) {
+                            Text(stringResource(R.string.sift_models_choose))
+                        }
+                    }
+                }
+
                 item(key = "sensitivity") {
                     SiftCard {
                         Text(stringResource(R.string.sift_sensitivity), style = MaterialTheme.typography.titleMedium)
@@ -431,6 +438,29 @@ fun SiftScreen(
                     }
                 }
 
+                item(key = "couples") {
+                    SiftCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.sift_couples_switch), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.sift_couples_switch_sub),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(
+                                checked = couples,
+                                onCheckedChange = { want ->
+                                    couples = want
+                                    SiftScanner.setIncludeCouples(context, want)
+                                }
+                            )
+                        }
+                    }
+                }
+
                 item(key = "found") {
                     Text(
                         stringResource(R.string.sift_found),
@@ -439,16 +469,14 @@ fun SiftScreen(
                         modifier = Modifier.padding(start = 4.dp, top = 6.dp)
                     )
                 }
-                items(listOf(SiftLabel.EXPLICIT, SiftLabel.SUGGESTIVE), key = { "found_$it" }) { l ->
+                items(SiftScanner.LABELS.filter { couples || it != SiftLabel.INTIMATE }, key = { "found_$it" }) { l ->
                     val found = itemsOf(l)
                     SiftCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(titleOf(l)), style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    stringResource(
-                                        if (l == SiftLabel.EXPLICIT) R.string.sift_explicit_sub else R.string.sift_suggestive_sub
-                                    ),
+                                    stringResource(subOf(l)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -484,10 +512,10 @@ fun SiftScreen(
                     )
                 }
                 items(
-                    listOf(SiftScanner.FOLDER_EXPLICIT, SiftScanner.FOLDER_SUGGESTIVE),
+                    allFolders.filter { it in SiftScanner.FOLDERS || (folders[it]?.count ?: 0) > 0 },
                     key = { "folder_$it" }
                 ) { name ->
-                    val folder = if (name == SiftScanner.FOLDER_EXPLICIT) explicitFolder else suggestiveFolder
+                    val folder = folders[name] ?: SiftFolder()
                     SiftCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -525,7 +553,7 @@ fun SiftScreen(
                 }
 
                 item(key = "hide") {
-                    val hidden = SiftScanner.FOLDER_EXPLICIT in excluded && SiftScanner.FOLDER_SUGGESTIVE in excluded
+                    val hidden = allFolders.all { it in excluded }
                     SiftCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -540,10 +568,7 @@ fun SiftScreen(
                             Switch(
                                 checked = hidden,
                                 onCheckedChange = { want ->
-                                    viewModel.setFoldersExcluded(
-                                        listOf(SiftScanner.FOLDER_EXPLICIT, SiftScanner.FOLDER_SUGGESTIVE),
-                                        want
-                                    )
+                                    viewModel.setFoldersExcluded(allFolders, want)
                                 }
                             )
                         }
@@ -593,7 +618,7 @@ fun SiftScreen(
     }
 
     confirmDelete?.let { name ->
-        val folder = if (name == SiftScanner.FOLDER_EXPLICIT) explicitFolder else suggestiveFolder
+        val folder = folders[name] ?: SiftFolder()
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             shape = RoundedCornerShape(24.dp),
