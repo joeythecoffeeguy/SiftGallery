@@ -1302,6 +1302,13 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="action_unpin_album">Unpin Album</string>
     <string name="toast_unable_unpin_album">Unable to unpin album</string>
     <string name="action_delete_album">Delete album</string>
+    <string name="action_select_albums">Select albums</string>
+    <string name="albums_picked_count">%1$d selected</string>
+    <string name="albums_picked_delete">Delete</string>
+    <string name="albums_picked_mark">Selected</string>
+    <string name="dialog_delete_albums_title">Delete %1$d albums?</string>
+    <string name="dialog_delete_albums_msg">This permanently deletes these folders and the %1$d items in them from your device. You cannot recover them.\n\n%2$s</string>
+    <string name="toast_albums_deleted">Deleted %1$d of %2$d albums</string>
     <string name="dialog_delete_album_title">Delete “%1$s”?</string>
     <string name="dialog_delete_album_contents_one">all 1 item inside it</string>
     <string name="dialog_delete_album_contents_many">all %1$d items inside it</string>

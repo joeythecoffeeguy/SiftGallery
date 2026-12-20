@@ -4416,12 +4416,31 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Deletes several albums one after the other, with one message at the end. */
+    fun deleteAlbums(bucketNames: List<String>, onComplete: ((Int) -> Unit)? = null) {
+        val names = bucketNames.distinct()
+        var deleted = 0
+        fun next(index: Int) {
+            if (index >= names.size) {
+                showToast(getApplication<Application>().getString(R.string.toast_albums_deleted, deleted, names.size))
+                onComplete?.invoke(deleted)
+                return
+            }
+            deleteAlbum(names[index], quiet = true) { ok ->
+                if (ok) deleted++
+                next(index + 1)
+            }
+        }
+        next(0)
+    }
+
     fun deleteAlbum(
         bucketName: String,
+        quiet: Boolean = false,
         onComplete: ((Boolean) -> Unit)? = null
     ) {
         if (!com.inferno.gallery.data.BucketNames.isRenameableAlbum(bucketName)) {
-            showToast(getApplication<Application>().getString(R.string.toast_album_cannot_delete))
+            if (!quiet) showToast(getApplication<Application>().getString(R.string.toast_album_cannot_delete))
             onComplete?.invoke(false)
             return
         }
@@ -4503,7 +4522,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 )
 
                 withContext(Dispatchers.Main) {
-                    showToast(getApplication<Application>().getString(R.string.toast_album_deleted, bucketName))
+                    if (!quiet) showToast(getApplication<Application>().getString(R.string.toast_album_deleted, bucketName))
                     onComplete?.invoke(true)
                 }
             } catch (e: Exception) {

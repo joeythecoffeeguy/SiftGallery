@@ -173,6 +173,9 @@ fun AlbumsScreen(
     var shapePickerBucket by remember { mutableStateOf<AlbumBucket?>(null) }
     var albumToRename by remember { mutableStateOf<String?>(null) }
     var albumToDelete by remember { mutableStateOf<AlbumBucket?>(null) }
+    // Picking several albums to delete in one go. Empty = not picking.
+    val pickedAlbums = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var confirmDeletePicked by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
@@ -197,6 +200,21 @@ fun AlbumsScreen(
     LaunchedEffect(Unit) {
         viewModel.setTopBarCollapsed(false)
     }
+
+    val togglePicked: (String) -> Unit = { name ->
+        if (!com.inferno.gallery.data.BucketNames.isRenameableAlbum(name)) {
+            Toast.makeText(context, resources.getString(R.string.toast_album_cannot_delete), Toast.LENGTH_SHORT).show()
+        } else if (name in pickedAlbums) {
+            pickedAlbums.remove(name)
+        } else {
+            pickedAlbums.add(name)
+        }
+    }
+    LaunchedEffect(albums) {
+        val alive = albums.mapTo(HashSet()) { it.bucketName }
+        pickedAlbums.removeAll { it !in alive }
+    }
+    androidx.activity.compose.BackHandler(enabled = pickedAlbums.isNotEmpty()) { pickedAlbums.clear() }
 
     Box(modifier = modifier.fillMaxSize()) {
         key(albumLayoutMode, albumSortOrder) {
@@ -396,12 +414,19 @@ fun AlbumsScreen(
                                 showAlbumSize = showAlbumSize,
                                 customShape = albumShape,
                                 isPinned = isPinned,
-                                onClick = { onAlbumClick(bucket.bucketName) },
+                                onClick = {
+                                    if (pickedAlbums.isNotEmpty()) togglePicked(bucket.bucketName)
+                                    else onAlbumClick(bucket.bucketName)
+                                },
                                 onLongPress = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showCardMenu = true
+                                    if (pickedAlbums.isNotEmpty()) togglePicked(bucket.bucketName)
+                                    else showCardMenu = true
                                 }
                             )
+                            if (bucket.bucketName in pickedAlbums) {
+                                AlbumPickedMark(Modifier.matchParentSize())
+                            }
 
                             // Context menu composed only when opened to avoid per-row overhead while scrolling
                             if (showCardMenu) {
@@ -425,6 +450,7 @@ fun AlbumsScreen(
                                     onResetShape = { viewModel.removeAlbumCustomShape(bucket.bucketName) },
                                     onRename = { albumToRename = bucket.bucketName },
                                     onDelete = { albumToDelete = bucket },
+                                    onSelect = { togglePicked(bucket.bucketName) },
                                     onHideAlbum = {
                                         viewModel.toggleExcludedFolder(bucket.bucketName)
                                         Toast.makeText(context, resources.getString(R.string.toast_album_hidden, bucket.bucketName), Toast.LENGTH_SHORT).show()
@@ -461,12 +487,19 @@ fun AlbumsScreen(
                                 customShape = albumShape,
                                 isCompact = albumsGridCellsCount >= 3,
                                 isPinned = isPinned,
-                                onClick = { onAlbumClick(bucket.bucketName) },
+                                onClick = {
+                                    if (pickedAlbums.isNotEmpty()) togglePicked(bucket.bucketName)
+                                    else onAlbumClick(bucket.bucketName)
+                                },
                                 onLongPress = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showCardMenu = true
+                                    if (pickedAlbums.isNotEmpty()) togglePicked(bucket.bucketName)
+                                    else showCardMenu = true
                                 }
                             )
+                            if (bucket.bucketName in pickedAlbums) {
+                                AlbumPickedMark(Modifier.matchParentSize())
+                            }
 
                             if (showCardMenu) {
                                 AlbumDropdownMenu(
@@ -489,6 +522,7 @@ fun AlbumsScreen(
                                     onResetShape = { viewModel.removeAlbumCustomShape(bucket.bucketName) },
                                     onRename = { albumToRename = bucket.bucketName },
                                     onDelete = { albumToDelete = bucket },
+                                    onSelect = { togglePicked(bucket.bucketName) },
                                     onHideAlbum = {
                                         viewModel.toggleExcludedFolder(bucket.bucketName)
                                         Toast.makeText(context, resources.getString(R.string.toast_album_hidden, bucket.bucketName), Toast.LENGTH_SHORT).show()
@@ -503,6 +537,95 @@ fun AlbumsScreen(
         }
     }
 }
+
+    if (pickedAlbums.isNotEmpty()) {
+        Surface(
+            shape = ShapeFull,
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shadowElevation = 6.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 12.dp, start = 16.dp, end = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.albums_picked_count, pickedAlbums.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+                TextButton(onClick = { pickedAlbums.clear() }, shape = ShapeFull) {
+                    Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.inverseOnSurface)
+                }
+                Button(
+                    onClick = { confirmDeletePicked = true },
+                    shape = ShapeFull,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) { Text(stringResource(R.string.albums_picked_delete), fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+
+    if (confirmDeletePicked) {
+        val picked = albums.filter { it.bucketName in pickedAlbums }
+        val itemTotal = picked.sumOf { it.itemCount }
+        AlertDialog(
+            onDismissRequest = { confirmDeletePicked = false },
+            shape = ShapeExtraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            icon = {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_ms_delete),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.dialog_delete_albums_title, picked.size),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.dialog_delete_albums_msg,
+                        itemTotal,
+                        picked.joinToString(", ") { it.bucketName }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmDeletePicked = false
+                        val names = picked.map { it.bucketName }
+                        pickedAlbums.clear()
+                        viewModel.deleteAlbums(names)
+                    },
+                    shape = ShapeFull,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) { Text(stringResource(R.string.action_delete_permanently), fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeletePicked = false }, shape = ShapeFull) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 
     val pickerBucket = shapePickerBucket
     if (pickerBucket != null) {
@@ -1620,7 +1743,8 @@ fun AlbumDropdownMenu(
     onResetShape: () -> Unit,
     onRename: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    onHideAlbum: (() -> Unit)? = null
+    onHideAlbum: (() -> Unit)? = null,
+    onSelect: (() -> Unit)? = null
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -1746,6 +1870,24 @@ fun AlbumDropdownMenu(
                 modifier = Modifier.padding(vertical = 4.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
             )
+            if (onSelect != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.action_select_albums), style = MaterialTheme.typography.bodyMedium)
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ms_select_all),
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSizeTokens.M)
+                        )
+                    },
+                    onClick = {
+                        onDismissRequest()
+                        onSelect()
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = {
                     Text(
@@ -1766,6 +1908,33 @@ fun AlbumDropdownMenu(
                     onDismissRequest()
                     onDelete()
                 }
+            )
+        }
+    }
+}
+
+/** Drawn over an album that is picked for deleting. */
+@Composable
+private fun AlbumPickedMark(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.background(
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+            RoundedCornerShape(20.dp)
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+                .size(26.dp)
+                .background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_ms_check),
+                contentDescription = stringResource(R.string.albums_picked_mark),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(17.dp)
             )
         }
     }
