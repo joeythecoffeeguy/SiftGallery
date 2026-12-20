@@ -47,6 +47,12 @@ import com.inferno.gallery.ui.components.AppLockOverlay
 import com.inferno.gallery.ui.components.UpdateDialog
 
 class MainActivity : FragmentActivity() {
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        // A running Sift scan steps aside while the phone is being used.
+        com.inferno.gallery.sift.SiftScanner.touched()
+    }
+
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val galleryViewModel: GalleryViewModel by viewModels()
     private val appLockAuthManager = AppLockAuthManager()

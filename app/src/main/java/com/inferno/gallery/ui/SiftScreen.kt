@@ -323,6 +323,12 @@ fun SiftScreen(
                                     else stringResource(R.string.sift_scan_starting),
                                     style = MaterialTheme.typography.titleMedium
                                 )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    stringResource(if (scan.paused) R.string.sift_scan_paused else R.string.sift_scan_gentle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                                 Spacer(Modifier.height(10.dp))
                                 if (scan.total > 0) {
                                     LinearProgressIndicator(

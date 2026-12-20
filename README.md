@@ -43,6 +43,8 @@ Each classifier that is on gives a vote, and the votes are averaged. So one mode
 
 The rules are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt), the models and their download addresses in [`SiftModels.kt`](app/src/main/java/com/inferno/gallery/sift/SiftModels.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be. Every download is checked against a fixed SHA-256 before it is used. Where a model's author published no ONNX file, Sift uses a conversion published by someone else on Hugging Face; [`LICENSES.md`](LICENSES.md) names each one.
 
+To keep scans quick, the detector and the quickest model that is on look at every picture; the slower models are only asked when those two see anything at all. The scan uses two processor cores at low priority and pauses while you touch the screen.
+
 After switching models on or off, use "Scan everything again" so old results are redone with the new set.
 
 ### How good is it

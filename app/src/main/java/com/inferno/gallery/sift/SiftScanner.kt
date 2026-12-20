@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +66,8 @@ object SiftScanner {
 
     data class State(
         val running: Boolean = false,
+        /** Waiting because the phone is being used right now. */
+        val paused: Boolean = false,
         val done: Int = 0,
         val total: Int = 0,
         val problem: Problem = Problem.NONE,
@@ -72,6 +76,38 @@ object SiftScanner {
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * The scan has one thread of its own at background priority, so scrolling the gallery wins
+     * over it. The models' helper threads are started from it and take the same priority.
+     */
+    private val scanDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor { work ->
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            work.run()
+        }, "sift-scan").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
+    /** The scan waits this long after the last touch before it carries on. */
+    private const val QUIET_MS = 2_500L
+
+    @Volatile
+    private var lastTouch = 0L
+
+    /** Called on every touch, so the scan can step aside while the phone is being used. */
+    fun touched() {
+        lastTouch = android.os.SystemClock.elapsedRealtime()
+    }
+
+    private suspend fun waitUntilQuiet() {
+        if (android.os.SystemClock.elapsedRealtime() - lastTouch >= QUIET_MS) return
+        _state.value = _state.value.copy(paused = true)
+        try {
+            while (android.os.SystemClock.elapsedRealtime() - lastTouch < QUIET_MS) delay(300)
+        } finally {
+            _state.value = _state.value.copy(paused = false)
+        }
+    }
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
@@ -116,7 +152,7 @@ object SiftScanner {
     fun start(context: Context, rescanEverything: Boolean = false) {
         if (job?.isActive == true) return
         val app = context.applicationContext
-        job = scope.launch {
+        job = scope.launch(scanDispatcher) {
             try {
                 run(app, rescanEverything)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -126,7 +162,7 @@ object SiftScanner {
                 _state.value = _state.value.copy(problem = Problem.FAILED)
             } finally {
                 _state.value = _state.value.let {
-                    it.copy(running = false, revision = it.revision + 1)
+                    it.copy(running = false, paused = false, revision = it.revision + 1)
                 }
             }
         }
@@ -194,10 +230,11 @@ object SiftScanner {
         if (todo.isEmpty()) return
 
         val pending = ArrayList<SiftStore.Row>(64)
-        val models = withContext(Dispatchers.Default) { SiftModels.Session(context, active) }
+        val models = SiftModels.Session(context, active)
         try {
             for ((index, m) in todo.withIndex()) {
                 kotlin.coroutines.coroutineContext.ensureActive()
+                waitUntilQuiet()
                 val scores: SiftClassifier.Scores? = try {
                     if (!m.isVideo) analyse(models, loadImage(context, m)) else videoScores(context, models, m)
                 } catch (e: kotlinx.coroutines.CancellationException) {

@@ -2238,6 +2238,8 @@ You will not be able to scan new photos for text until you download them again. 
     <string name="sift_scan_starting">Getting ready…</string>
     <string name="sift_scanning">Checking %1$d of %2$d</string>
     <string name="sift_stop">Stop</string>
+    <string name="sift_scan_paused">Waiting while you use the phone. It carries on a moment after you stop.</string>
+    <string name="sift_scan_gentle">Runs gently in the background. You can keep using the gallery; it pauses while you touch the screen.</string>
     <string name="sift_checked">%1$d items checked</string>
     <string name="sift_never_scanned">Not scanned yet</string>
     <string name="sift_scan_failed">The last scan stopped with an error. Try again.</string>

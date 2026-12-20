@@ -138,6 +138,15 @@ class SiftClassifierTest {
     }
 
     @Test
+    fun slowModelsAreOnlyAskedWhenTheQuickLookSeesSomething() {
+        assertEquals(false, SiftClassifier.needsFullLook(nothingSeen, binary(0.02f)))
+        assertEquals(true, SiftClassifier.needsFullLook(nothingSeen, binary(0.2f)))
+        assertEquals(true, SiftClassifier.needsFullLook(SiftClassifier.Parts(0f, 0.4f), binary(0f)))
+        assertEquals(true, SiftClassifier.needsFullLook(SiftClassifier.Parts(0.3f, 0.3f), binary(0f)))
+        assertEquals(SiftModel.entries.toSet(), SiftModels.QUICKEST_FIRST.toSet())
+    }
+
+    @Test
     fun adultDrawnArtIsDrawn() {
         val hentai = five(hentai = 0.9f, drawings = 0.1f)
         val s = SiftClassifier.combine(nothingSeen, listOf(fiveVote(hentai)), hentai)

@@ -191,6 +191,16 @@ object SiftClassifier {
         )
     }
 
+    /** Below this, the quick first look counts as "nothing here". */
+    private const val QUICK_LOOK_BAR = 0.15f
+
+    /**
+     * Most photos are ordinary. The detector and the quickest classifier look at every picture;
+     * the slower classifiers are only asked when those two see anything at all.
+     */
+    fun needsFullLook(parts: Parts, quick: Vote): Boolean =
+        parts.nude > 0f || parts.bareSkin > 0f || quick.mild >= QUICK_LOOK_BAR
+
     /** A video is judged by its worst frame, group by group. */
     fun combineFrames(frames: List<Scores>): Scores {
         if (frames.isEmpty()) return Scores()

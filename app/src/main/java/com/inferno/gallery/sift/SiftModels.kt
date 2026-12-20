@@ -101,6 +101,11 @@ object SiftModels {
     private const val PREFS = "sift"
 
     const val DETECTOR_ASSET = "models/nudenet_320n.onnx"
+
+    /** Cheapest to run first; the first one that is on does the quick look at every picture. */
+    val QUICKEST_FIRST = listOf(
+        SiftModel.MARQO, SiftModel.FIVE_CLASS, SiftModel.FALCONSAI, SiftModel.ADAMCODD, SiftModel.FREEPIK
+    )
     private const val DETECTOR_SIZE = 320
 
     data class Download(val running: Boolean = false, val percent: Int = 0, val failed: Boolean = false)
@@ -209,7 +214,8 @@ object SiftModels {
         private val inputBuffers = HashMap<Int, FloatArray>()
 
         init {
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+            // Two cores at most, so the rest stay free for the screen.
+            val threads = 2
             fun options(saveMemory: Boolean) = OrtSession.SessionOptions().apply {
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
                 setIntraOpNumThreads(threads)
@@ -224,7 +230,7 @@ object SiftModels {
             val detectorBytes = context.assets.open(DETECTOR_ASSET).use { it.readBytes() }
             detector = options(false).use { env.createSession(detectorBytes, it) }
             try {
-                for (m in models) {
+                for (m in models.sortedBy { QUICKEST_FIRST.indexOf(it) }) {
                     val session = options(models.size > 1).use {
                         env.createSession(file(context, m).absolutePath, it)
                     }
@@ -245,11 +251,15 @@ object SiftModels {
                 val votes = ArrayList<SiftClassifier.Vote>(classifiers.size)
                 val others = ArrayList<SiftClassifier.Vote>(classifiers.size)
                 var five: FloatArray? = null
-                for ((model, session) in classifiers) {
+                // Quickest model first. The slower ones only look when it, or the detector,
+                // sees anything at all.
+                for ((index, entry) in classifiers.withIndex()) {
+                    val (model, session) = entry
                     val shares = classify(session, model.inputSize, bitmap)
                     val vote = SiftClassifier.vote(model.kind, shares)
                     votes += vote
                     if (model.kind == SiftVoteKind.FIVE_CLASS) five = shares else others += vote
+                    if (index == 0 && !SiftClassifier.needsFullLook(parts, vote)) break
                 }
                 SiftClassifier.combine(parts, votes, five, others)
             } finally {
