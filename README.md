@@ -39,7 +39,7 @@ All models were trained for this job and all run on the phone.
 | [Freepik NSFW detector](https://huggingface.co/Freepik/nsfw_image_detector) | neutral, low, medium, high (looks at 448 px, slowest) | 91 MB |
 | [Marqo NSFW detection](https://huggingface.co/Marqo/nsfw-image-detection-384) | nsfw, sfw (small and quick) | 22 MB |
 
-Each classifier that is on gives a vote, and the votes are averaged. So one model that is wrong alone does not flag a photo when the others disagree. The detector then decides the group: a private part showing, bare skin only, or nobody undressed. With no optional model on, Sift still finds nudity; the other groups need at least one. "Drawings and anime" needs the 5-class model.
+Each classifier that is on gives a vote, and the votes are averaged. So one model that is wrong alone does not flag a photo when the others disagree. The detector can mistake a finger or an elbow for a private part (seen on a real phone), so when classifiers are on, its find only counts if they at least call the picture revealing, or if it is very sure. The detector then decides the group: a private part showing, bare skin only, or nobody undressed. With no optional model on, Sift still finds nudity; the other groups need at least one. "Drawings and anime" needs the 5-class model.
 
 The rules are in [`SiftClassifier.kt`](app/src/main/java/com/inferno/gallery/sift/SiftClassifier.kt), the models and their download addresses in [`SiftModels.kt`](app/src/main/java/com/inferno/gallery/sift/SiftModels.kt). Three settings (Relaxed, Balanced, Strict) change how sure it must be. Every download is checked against a fixed SHA-256 before it is used. Where a model's author published no ONNX file, Sift uses a conversion published by someone else on Hugging Face; [`LICENSES.md`](LICENSES.md) names each one.
 
@@ -49,8 +49,8 @@ After switching models on or off, use "Scan everything again" so old results are
 
 - Our own check, on a computer with the same model files: 60 ordinary photos (landscapes, cities, objects, portraits, weddings, families). With the default settings all 60 were left alone, whether one, two or all five optional models were on.
 - One of them, a clothed wedding close-up, is called "porn" by the 5-class model. With only that model on it shows up under "Couples and intimate" if you switch that group on. With all five on it is left alone, because the other four say it is fine.
-- Classical nude statues: the Venus de Milo is flagged as Nudity on Balanced, Michelangelo's David only on Strict.
-- We have **not** run it on real adult photos ourselves, and the app has not been run on a phone yet. The models' authors report their own accuracy on their model pages.
+- Classical nude statues: with only the built-in detector, the Venus de Milo is flagged as Nudity on Balanced. With classifiers on that call a statue harmless, it is left alone.
+- We have **not** run it on real adult photos ourselves, and the app has only had a first try on one phone. The models' authors report their own accuracy on their model pages.
 - Videos are judged by up to six frames, so a short scene can be missed.
 - Every photo goes through every model that is on. All five together are several times slower than one, and need a phone with plenty of memory.
 

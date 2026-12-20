@@ -63,11 +63,25 @@ class SiftClassifierTest {
     }
 
     @Test
-    fun nudityThatTheClassifiersCallHarmlessStaysNudity() {
+    fun nudityThatTheClassifiersOnlyFindRevealingStaysNudity() {
         val parts = SiftClassifier.parts(detections("BUTTOCKS_EXPOSED" to 0.7f))
-        val calm = five(neutral = 0.9f, sexy = 0.1f)
-        val s = SiftClassifier.combine(parts, listOf(fiveVote(calm), binary(0.1f)), calm, listOf(binary(0.1f)))
+        val calm = five(neutral = 0.6f, sexy = 0.4f)
+        val s = SiftClassifier.combine(parts, listOf(fiveVote(calm), binary(0.2f)), calm, listOf(binary(0.2f)))
         assertEquals(SiftLabel.NUDITY, label(s))
+    }
+
+    @Test
+    fun aDetectionTheClassifiersDoNotBackIsNotNudity() {
+        // Seen on a phone: a raised finger in a selfie was taken for a private part.
+        val parts = SiftClassifier.parts(detections("MALE_GENITALIA_EXPOSED" to 0.8f))
+        val calm = five(neutral = 0.97f, sexy = 0.03f)
+        val s = SiftClassifier.combine(parts, listOf(fiveVote(calm), binary(0.02f)), calm, listOf(binary(0.02f)))
+        assertEquals(SiftLabel.FINE, label(s))
+        // With no classifier on there is nobody to ask, so the detector's word stands.
+        assertEquals(SiftLabel.NUDITY, label(SiftClassifier.combine(parts, emptyList(), null)))
+        // A very sure detection still counts by itself.
+        val sure = SiftClassifier.parts(detections("MALE_GENITALIA_EXPOSED" to 0.95f))
+        assertEquals(SiftLabel.NUDITY, label(SiftClassifier.combine(sure, listOf(fiveVote(calm)), calm)))
     }
 
     @Test
@@ -131,8 +145,8 @@ class SiftClassifierTest {
     }
 
     @Test
-    fun aDrawingWithNudityIsDrawnNotNudity() {
-        val parts = SiftClassifier.parts(detections("FEMALE_BREAST_EXPOSED" to 0.7f))
+    fun aDrawingWithClearNudityIsDrawnNotNudity() {
+        val parts = SiftClassifier.parts(detections("FEMALE_BREAST_EXPOSED" to 0.95f))
         val drawing = five(drawings = 0.9f, neutral = 0.1f)
         val s = SiftClassifier.combine(parts, listOf(fiveVote(drawing)), drawing)
         assertEquals(SiftLabel.DRAWN, label(s))

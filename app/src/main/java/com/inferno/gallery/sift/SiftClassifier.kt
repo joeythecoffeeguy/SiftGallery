@@ -102,6 +102,14 @@ object SiftClassifier {
         }
     }
 
+    /**
+     * The detector can take a finger or an elbow for a private part. When classifiers are on
+     * and none of them finds the picture even revealing, its find counts for less, so only a
+     * very sure detection still flags the picture.
+     */
+    private const val UNBACKED_DETECTION_FACTOR = 0.55f
+    private const val BACKING_NEEDED = 0.25f
+
     /** With no private part showing, classifiers must be this much surer to call it sexual. */
     private const val NO_PRIVATE_PART_FACTOR = 0.6f
 
@@ -142,7 +150,8 @@ object SiftClassifier {
     /**
      * Puts the detector and the classifiers together.
      *
-     * - Nudity: the detector found an exposed private part.
+     * - Nudity: the detector found an exposed private part. With classifiers on, they must at
+     *   least find the picture revealing, or the detector must be very sure.
      * - Sexual: the classifiers agree it is adult, and the detector found bare skin.
      * - Underwear: the classifiers find it revealing, and there is bare skin but nothing private.
      * - Intimate: the classifiers flag it, but the detector sees nobody undressed (couples,
@@ -160,6 +169,8 @@ object SiftClassifier {
             parts.bareSkin > 0f -> NO_PRIVATE_PART_FACTOR
             else -> 0f
         }
+        val backed = votes.isEmpty() || mild >= BACKING_NEEDED
+        val nudity = if (backed) parts.nude else parts.nude * UNBACKED_DETECTION_FACTOR
         var drawn = 0f
         if (fiveClass != null) {
             val hentai = fiveClass.getOrElse(CLASS_HENTAI) { 0f }
@@ -168,12 +179,12 @@ object SiftClassifier {
             if (hentai + drawings >= 0.5f) {
                 val others = if (otherVotes.isEmpty()) 0f
                 else otherVotes.sumOf { it.hard.toDouble() }.toFloat() / otherVotes.size
-                drawn = maxOf(drawn, parts.nude, others)
+                drawn = maxOf(drawn, nudity, others)
             }
         }
         return Scores(
             sexual = sexual.coerceIn(0f, 1f),
-            nudity = parts.nude.coerceIn(0f, 1f),
+            nudity = nudity.coerceIn(0f, 1f),
             underwear = if (parts.bareSkin > 0f) mild.coerceIn(0f, 1f) else 0f,
             intimate = if (parts.bareSkin > 0f) 0f else mild.coerceIn(0f, 1f),
             drawn = drawn.coerceIn(0f, 1f)
